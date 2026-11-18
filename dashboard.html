@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepairFlow - Panel de Administración</title>
+    
+    <!-- Favicon de Digital Processes -->
+    <link rel="icon" type="image/jpeg" href="logo-digitalprocesses.jpeg">
+    
+    <link rel="stylesheet" href="dashboard-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Barra Superior -->
+    <header class="topbar">
+        <div class="brand-info">
+            <img src="logo-repairflow.png" alt="RepairFlow Logo" class="nav-logo">
+            <span class="nav-slogan">"El flujo perfecto para tus reparaciones"</span>
+        </div>
+        <div class="user-info">
+            <span class="user-badge" id="userNameDisplay">Cargando usuario...</span>
+            <img src="logo-digitalprocesses.jpeg" alt="Digital Processes Logo" class="company-nav-logo">
+            <a href="index.html" class="btn-logout" id="btnLogout">Cerrar Sesión</a>
+        </div>
+    </header>
+
+    <div class="main-layout">
+        <!-- Menú Lateral / Barra de Navegación -->
+        <aside class="sidebar">
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-tab="tab-admin">Panel Admin General</a>
+                <a href="#" class="nav-item" data-tab="tab-inventario">Inventario de Refacciones</a>
+                <a href="#" class="nav-item" data-tab="tab-tecnicos">Control de Técnicos</a>
+                <a href="#" class="nav-item" data-tab="tab-finanzas">Finanzas y Corte de Caja</a>
+                <a href="#" class="nav-item" data-tab="tab-configuracion">Configuración del Taller</a>
+            </nav>
+            <div class="sidebar-footer">
+                <p>Desarrollado por</p>
+                <p><strong>Digital Processes S.A. de C.V.</strong></p>
+            </div>
+        </aside>
+
+        <!-- Área Central -->
+        <main class="content-area">
+
+            <!-- Pestaña 1: Panel Admin General -->
+            <div id="tab-admin" class="tab-content active">
+                <div class="content-header">
+                    <div>
+                        <h2>Panel de Control General</h2>
+                        <p class="subtitle">Monitoreo global de operaciones, finanzas e inventario del laboratorio.</p>
+                    </div>
+                </div>
+
+                <!-- Métricas Financieras y Operativas -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>Ingresos del Día</h3>
+                        <p class="metric-number" id="adminIngresosDia">$0.00</p>
+                        <span class="metric-sub" id="adminReparacionesCobradas">0 reparaciones cobradas</span>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Equipos en Taller</h3>
+                        <p class="metric-number" id="adminEquiposTaller">0</p>
+                        <span class="metric-sub">Celulares, Laptops y Tablets</span>
+                    </div>
+                    <div class="metric-card alert-card">
+                        <h3>Refacciones con Bajo Stock</h3>
+                        <p class="metric-number text-alert" id="adminBajoStock">0</p>
+                        <span class="metric-sub text-alert">Alertas de inventario</span>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Efectividad del Taller</h3>
+                        <p class="metric-number" id="adminEfectividad">100%</p>
+                        <span class="metric-sub">Entregas en tiempo acordado</span>
+                    </div>
+                </div>
+
+                <!-- Sección de Módulos -->
+                <div class="admin-sections-grid">
+                    <section class="table-section main-table">
+                        <h3>Órdenes Activas en Laboratorio</h3>
+                        <div class="table-responsive">
+                            <table class="orders-table">
+                                <thead>
+                                    <tr>
+                                        <th>Folio</th>
+                                        <th>Dispositivo</th>
+                                        <th>Falla / Servicio</th>
+                                        <th>Técnico</th>
+                                        <th>Costo Est.</th>
+                                        <th>Estatus</th>
+                                        <th>Acción Admin</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tablaOrdenesActivasAdmin">
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="table-section side-table">
+                        <h3>Stock Crítico de Refacciones</h3>
+                        <ul class="stock-list" id="listaStockCritico">
+                        </ul>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Pestaña 2: Inventario de Refacciones -->
+            <div id="tab-inventario" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h2>Inventario de Refacciones</h2>
+                        <p class="subtitle">Gestión de repuestos, control de stock y proveedores del laboratorio.</p>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn-primary" id="btnAbrirModalRefaccion">+ Nueva Refacción</button>
+                    </div>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>Total de Items</h3>
+                        <p class="metric-number" id="invTotalItems">0</p>
+                        <span class="metric-sub">Refacciones registradas</span>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Valor del Stock</h3>
+                        <p class="metric-number" id="invValorStock">$0.00</p>
+                        <span class="metric-sub">Costo total acumulado</span>
+                    </div>
+                    <div class="metric-card alert-card">
+                        <h3>Stock Bajo</h3>
+                        <p class="metric-number text-alert" id="invStockBajo">0</p>
+                        <span class="metric-sub text-alert">Requieren reorden urgente</span>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Proveedores</h3>
+                        <p class="metric-number" id="invTotalProveedores">0</p>
+                        <span class="metric-sub">Activos en sistema</span>
+                    </div>
+                </div>
+
+                <div class="form-card" style="margin-bottom: 20px; padding: 18px;">
+                    <div class="form-grid tri-col" style="gap: 15px;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="buscar-refaccion">Buscar Refacción</label>
+                            <input type="text" id="buscar-refaccion" placeholder="SKU, nombre o modelo...">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="filtro-categoria">Categoría</label>
+                            <select id="filtro-categoria">
+                                <option value="">Todas las categorías</option>
+                                <option value="Displays">Pantallas / Displays</option>
+                                <option value="Baterias">Baterías</option>
+                                <option value="CentrosCarga">Centros de Carga</option>
+                                <option value="Cristales">Cristales / Tapas</option>
+                                <option value="Componentes">Microcomponentes / ICs</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="filtro-proveedor">Proveedor</label>
+                            <select id="filtro-proveedor">
+                                <option value="">Todos los proveedores</option>
+                                <option value="FixParts">FixParts México</option>
+                                <option value="MovilTech">MovilTech Mayorista</option>
+                                <option value="ImportCell">ImportCell Directo</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="table-section">
+                    <h3>Listado de Refacciones y Componentes</h3>
+                    <div class="table-responsive">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>SKU</th>
+                                    <th>Descripción de la Refacción</th>
+                                    <th>Categoría</th>
+                                    <th>Compatibilidad</th>
+                                    <th>Stock Actual</th>
+                                    <th>P. Compra</th>
+                                    <th>P. Venta / Taller</th>
+                                    <th>Estatus</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaInventario">
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Pestaña 3: Control de Técnicos -->
+            <div id="tab-tecnicos" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h2>Control de Técnicos</h2>
+                        <p class="subtitle">Asignación y seguimiento de órdenes por ingeniero.</p>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn-secondary" id="btnReporteComisiones">Reporte de Comisiones</button>
+                        <button class="btn-primary" onclick="window.location.href='index.html'">+ Registrar Técnico</button>
+                    </div>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <h3>Técnicos Activos</h3>
+                        <p class="metric-number" id="numTecnicosActivos">0</p>
+                        <span class="metric-sub">En turno de laboratorio</span>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Órdenes Asignadas</h3>
+                        <p class="metric-number" id="numOrdenesAsignadas">0</p>
+                        <span class="metric-sub">En proceso de reparación</span>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Completadas Hoy</h3>
+                        <p class="metric-number" id="numCompletadasHoy">0</p>
+                        <span class="metric-sub">Reparaciones finalizadas</span>
+                    </div>
+                    <div class="metric-card">
+                        <h3>Eficiencia Global</h3>
+                        <p class="metric-number" id="numEficienciaGlobal">100%</p>
+                        <span class="metric-sub">Aprobación en control de calidad</span>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-main);">Rendimiento e Indicadores por Ingeniero</h3>
+                <div class="tech-cards-grid" id="contenedorTecnicos">
+                </div>
+
+                <section class="table-section" style="margin-top: 20px;">
+                    <h3>Carga de Trabajo y Equipos Asignados</h3>
+                    <div class="table-responsive">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Equipo</th>
+                                    <th>Diagnóstico / Trabajo</th>
+                                    <th>Técnico Responsable</th>
+                                    <th>Fecha Ingreso</th>
+                                    <th>Estatus</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaCargaTrabajo">
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Pestaña 4: Finanzas y Corte de Caja -->
+            <div id="tab-finanzas" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h2>Finanzas y Corte de Caja</h2>
+                        <p class="subtitle">Reportes de ingresos y facturación diaria.</p>
+                    </div>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Efectivo en Caja</span>
+                        <h3 class="metric-value">$8,450.00 MXN</h3>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Cobros Digitales / Tarjeta</span>
+                        <h3 class="metric-value">$12,300.00 MXN</h3>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Ingreso Total del Día</span>
+                        <h3 class="metric-value highlight">$20,750.00 MXN</h3>
+                    </div>
+                </div>
+
+                <div class="form-card" style="margin-top: 20px;">
+                    <h3>Realizar Arqueo / Corte de Caja</h3>
+                    <form class="corte-form" id="formCorteCaja" style="margin-top: 15px;">
+                        <div class="form-group">
+                            <label for="monto-efectivo">Monto Físico Contado (Efectivo):</label>
+                            <input type="number" id="monto-efectivo" placeholder="$0.00" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="observaciones-corte">Observaciones o Diferencias:</label>
+                            <textarea id="observaciones-corte" rows="3" placeholder="Anota cualquier descuadre o gasto menor registrado..."></textarea>
+                        </div>
+                        <button type="submit" class="btn-primary">Generar Cierre de Caja</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Pestaña 5: Configuración del Taller -->
+            <div id="tab-configuracion" class="tab-content">
+                <div class="content-header">
+                    <div>
+                        <h2>Configuración del Taller</h2>
+                        <p class="subtitle">Ajustes generales del sistema y perfiles.</p>
+                    </div>
+                </div>
+
+                <div class="form-card">
+                    <h3>Datos de la Empresa / Taller</h3>
+                    <form class="config-form" id="formConfigTaller" style="margin-top: 15px;">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Nombre del Taller:</label>
+                                <input type="text" id="cfg-nombre" value="RepairFlow Taller Central" required>
+                            </div>
+                            <div class="form-group">
+                                <label>RFC / Identificación Fiscal:</label>
+                                <input type="text" id="cfg-rfc" value="DPR240315XX1" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Teléfono de Contacto:</label>
+                                <input type="text" id="cfg-telefono" value="+52 (664) 123-4567" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Correo Electrónico de Soporte:</label>
+                                <input type="email" id="cfg-correo" value="contacto@repairflow.com" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary" style="margin-top: 15px;">Guardar Cambios</button>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal para Agregar / Editar Refacción -->
+    <div id="modalRefaccion" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;">
+        <div style="background:white; padding:25px; border-radius:12px; width:100%; max-width:500px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+            <h3 id="tituloModalRefaccion" style="margin-bottom:12px; color:#0f172a;">+ Agregar Nueva Refacción</h3>
+            <form id="formNuevaRefaccion" style="display:flex; flex-direction:column; gap:10px;">
+                <input type="hidden" id="ref-id-editar">
+                
+                <div>
+                    <label style="font-size:0.78rem; font-weight:600; color:#475569;">SKU</label>
+                    <input type="text" id="ref-sku" placeholder="Ej. PANT-IP13-ORIG" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                </div>
+                <div>
+                    <label style="font-size:0.78rem; font-weight:600; color:#475569;">Descripción de la Refacción</label>
+                    <input type="text" id="ref-nombre" placeholder="Ej. Pantalla Completa iPhone 13 OLED" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Categoría</label>
+                        <select id="ref-categoria" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px; background:white;">
+                            <option value="">Selecciona una categoría...</option>
+                            <option value="Displays">Pantallas / Displays</option>
+                            <option value="Baterias">Baterías</option>
+                            <option value="CentrosCarga">Centros de Carga</option>
+                            <option value="Cristales">Cristales / Tapas</option>
+                            <option value="Componentes">Microcomponentes / ICs</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Stock Actual</label>
+                        <input type="number" id="ref-stock" placeholder="0" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Proveedor</label>
+                        <select id="ref-proveedor" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px; background:white;">
+                            <option value="">Selecciona un proveedor...</option>
+                            <option value="FixParts">FixParts México</option>
+                            <option value="MovilTech">MovilTech Mayorista</option>
+                            <option value="ImportCell">ImportCell Directo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Compatibilidad</label>
+                        <input type="text" id="ref-compatibilidad" placeholder="Ej. iPhone 13 / iPhone 13 Mini" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Precio Compra ($)</label>
+                        <input type="number" step="0.01" id="ref-precio-compra" placeholder="0.00" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    </div>
+                    <div>
+                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Precio Venta / Taller ($)</label>
+                        <input type="number" step="0.01" id="ref-precio-venta" placeholder="0.00" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    </div>
+                </div>
+                
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+                    <button type="button" id="btnCerrarModalRefaccion" class="btn-secondary">Cancelar</button>
+                    <button type="submit" id="btnGuardarRefaccion" class="btn-primary">Guardar Refacción</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Gestionar Orden (Historial, Refacciones y Confirmar Entrega) -->
+    <div id="modalGestionarOrden" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; z-index:1000;">
+        <div style="background:white; padding:24px; border-radius:12px; width:95%; max-width:600px; max-height:90vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px;">
+                <div>
+                    <h3 style="margin:0; color:#0f172a;">Gestionar Orden <span id="gestionFolioTitulo" style="color:#0d9488;">#000000</span></h3>
+                    <small id="gestionInfoEquipo" style="color:#64748b;">Equipo - Cliente</small>
+                </div>
+                <button type="button" id="btnCerrarModalGestion" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#64748b;">×</button>
+            </div>
+
+            <!-- 1. REGISTRAR REFACCIONES UTILIZADAS -->
+            <div style="background:#f8fafc; padding:14px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:16px;">
+                <h4 style="margin:0 0 10px 0; font-size:0.9rem; color:#0f172a;">1. Registrar Refacciones Utilizadas</h4>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <select id="selectRefaccionOrden" style="flex:2; min-width:180px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+                        <option value="">Selecciona una refacción del inventario...</option>
+                    </select>
+                    <input type="number" id="cantidadRefaccionOrden" value="1" min="1" style="width:70px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;" title="Cantidad">
+                    <button type="button" id="btnAgregarRefaccionOrden" class="btn-primary" style="padding:8px 14px;">+ Asignar Pieza</button>
+                </div>
+                <small style="color:#64748b; display:block; margin-top:6px;">Al asignar una pieza, se descontará automáticamente del stock disponible.</small>
+            </div>
+
+            <!-- 2. HISTORIAL DE CAMBIOS -->
+            <div style="margin-bottom:18px;">
+                <h4 style="margin:0 0 8px 0; font-size:0.9rem; color:#0f172a;">2. Historial de Cambios y Auditoría</h4>
+                <div id="listaHistorialOrden" style="max-height:180px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:10px; background:#ffffff; font-size:0.82rem;">
+                    <p style="color:#94a3b8; text-align:center; margin:10px 0;">Cargando historial...</p>
+                </div>
+            </div>
+
+            <!-- 3. CONFIRMAR ENTREGA Y CIERRE -->
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:14px; gap:10px;">
+                <button type="button" id="btnCancelarGestion" class="btn-secondary">Cerrar</button>
+                <button type="button" id="btnConfirmarEntregaOrden" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">
+                    Confirmar Entrega y Finalizar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Cambiar Técnico Responsable -->
+    <div id="modalCambiarTecnico" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; z-index:1000;">
+        <div style="background:white; padding:24px; border-radius:12px; width:95%; max-width:440px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
+                <h3 style="margin:0; color:#0f172a;">Reasignar Técnico <span id="cambiarTecFolio" style="color:#0d9488;">#000000</span></h3>
+                <button type="button" id="btnCerrarModalCambiarTec" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#64748b;">×</button>
+            </div>
+
+            <p id="cambiarTecInfoEquipo" style="font-size:0.82rem; color:#475569; margin-bottom:14px;">Equipo: -</p>
+
+            <div class="form-group" style="margin-bottom:16px;">
+                <label for="selectNuevoTecnico" style="font-size:0.8rem; font-weight:600; color:#334155;">Selecciona el nuevo Técnico o Ingeniero:</label>
+                <select id="selectNuevoTecnico" style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; margin-top:4px;">
+                    <option value="">Cargando técnicos...</option>
+                </select>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" id="btnCancelarCambiarTec" class="btn-secondary">Cancelar</button>
+                <button type="button" id="btnGuardarNuevoTecnico" class="btn-primary">Guardar Asignación</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts y Conexión con Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="script.js"></script>
+    <script src="dashboard.js"></script>
+</body>
+</html>

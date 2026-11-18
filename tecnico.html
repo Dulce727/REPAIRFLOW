@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RepairFlow - Panel del Técnico</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background: #f4f7f9;
+      color: #1c2d37;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* BARRA SUPERIOR A TODO LO ANCHO */
+    header {
+      width: 100%;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 10px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-container img {
+      height: 36px;
+      display: block;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .user-badge {
+      font-size: 0.82rem;
+      color: #334155;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .role-badge {
+      background: rgba(24, 129, 143, 0.1);
+      color: #18818f;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .btn-logout {
+      background: #fee2e2;
+      color: #dc2626;
+      padding: 6px 14px;
+      border-radius: 6px;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-logout:hover {
+      background: #ef4444;
+      color: #ffffff;
+    }
+
+    /* CONTENEDOR PRINCIPAL FLUIDO */
+    .hero-container {
+      width: 100%;
+      padding: 24px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+
+    /* RESUMEN DE TARJETAS / STATS */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+
+    .stat-card {
+      background: #ffffff;
+      padding: 15px 20px;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+    }
+
+    .stat-info h4 {
+      font-size: 0.78rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    .stat-info span {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: rgba(24, 129, 143, 0.1);
+      color: #18818f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+    }
+
+    /* GRID DE TRABAJO LADO A LADO */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* TARJETA PRINCIPAL CON TABLA */
+    .card {
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+      border: 1px solid #e2e8f0;
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: #18818f;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card-header h2 {
+      font-size: 1.08rem;
+      color: #0f172a;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* TABLA PROFESIONAL */
+    .table-container {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      background: #ffffff;
+    }
+
+    th {
+      background-color: #f1f5f9;
+      color: #475569;
+      text-align: left;
+      padding: 9px 10px;
+      font-weight: 600;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    td {
+      padding: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #334155;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .input-note {
+      width: 100%;
+      min-width: 130px;
+      padding: 6px 9px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      outline: none;
+      font-size: 0.78rem;
+      background: #f8fafc;
+      transition: all 0.2s ease;
+    }
+
+    .input-note:focus {
+      border-color: #18818f;
+      background: #ffffff;
+    }
+
+    .select-status {
+      padding: 6px 8px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 6px;
+      outline: none;
+      font-size: 0.78rem;
+      background: #f8fafc;
+      color: #1e293b;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .select-status:focus {
+      border-color: #18818f;
+    }
+
+    .btn-save {
+      background: #18818f;
+      color: #ffffff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.76rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.2s ease;
+      box-shadow: 0 2px 6px rgba(24, 129, 143, 0.2);
+    }
+
+    .btn-save:hover {
+      background: #125761;
+    }
+
+    .btn-nav-week {
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-nav-week:hover {
+      background: #e2e8f0;
+    }
+
+    /* ESTILOS DEL CALENDARIO SEMANAL */
+    .agenda-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .agenda-pill {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .agenda-table th,
+    .agenda-table td {
+      text-align: center;
+      border: 1px solid #e2e8f0;
+      padding: 6px 4px;
+      font-size: 0.73rem;
+    }
+
+    /* PIE DE PÁGINA */
+    footer {
+      width: 100%;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      padding: 12px 32px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: auto;
+    }
+
+    @media (max-width: 1150px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 850px) {
+      .hero-container {
+        padding: 18px;
+      }
+      .stats-grid,
+      .agenda-summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR PRO -->
+  <header>
+    <div class="logo-container">
+      <img src="logo-repairflow.png" alt="RepairFlow Logo">
+      <span style="font-size: 0.78rem; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
+    </div>
+    <div class="user-info">
+      <div class="user-badge">
+        <i class="fa-solid fa-user-gear" style="color: #18818f;"></i> 
+        <span id="userNameDisplay">Cargando usuario...</span>
+      </div>
+      <span class="role-badge" id="userRoleBadge">Técnico / Taller</span>
+      <a href="index.html" class="btn-logout">
+        <i class="fa-solid fa-right-from-bracket"></i> Salir
+      </a>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL FLUIDO -->
+  <main class="hero-container">
+    
+    <!-- TARJETAS DE MÉTRICAS / RESUMEN -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-info">
+          <h4>Órdenes Asignadas</h4>
+          <span id="numOrdenesAsignadas">0</span>
+        </div>
+        <div class="stat-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <h4>En Diagnóstico</h4>
+          <span id="numEnDiagnostico">0</span>
+        </div>
+        <div class="stat-icon" style="background: rgba(234, 179, 8, 0.1); color: #ca8a04;"><i class="fa-solid fa-magnifying-glass"></i></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <h4>Pruebas de Calidad</h4>
+          <span id="numPruebasCalidad">0</span>
+        </div>
+        <div class="stat-icon" style="background: rgba(34, 197, 94, 0.1); color: #16a34a;"><i class="fa-solid fa-circle-check"></i></div>
+      </div>
+    </div>
+
+    <!-- ÁREA DE TRABAJO LADO A LADO: ÓRDENES (IZQUIERDA) Y CALENDARIO (DERECHA) -->
+    <div class="workspace-grid">
+      
+      <!-- COLUMNA IZQUIERDA: TABLA DE ÓRDENES DE TRABAJO -->
+      <section class="card">
+        <div class="card-header">
+          <h2><i class="fa-solid fa-wrench" style="color: #18818f;"></i> Órdenes de Trabajo Asignadas</h2>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Equipo</th>
+                <th>Falla Reportada</th>
+                <th>Diagnóstico / Notas</th>
+                <th>Estado</th>
+                <th style="text-align: center;">Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tablaOrdenesTecnico">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: MI CALENDARIO DE TRABAJO Y DISPONIBILIDAD -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2><i class="fa-solid fa-calendar-week" style="color: #18818f;"></i> Mi Calendario de Trabajo</h2>
+            <p style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">
+              Horarios agendados y bloques disponibles.
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <button type="button" id="btnSemanaAnteriorTec" class="btn-nav-week" title="Semana anterior">
+              <i class="fa-solid fa-chevron-left"></i> Ant.
+            </button>
+            <span id="rangoSemanaTecnico" style="font-size: 0.75rem; font-weight: 600; color: #0f172a; text-align: center;">
+              Semana actual
+            </span>
+            <button type="button" id="btnSemanaSiguienteTec" class="btn-nav-week" title="Semana siguiente">
+              Sig. <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Indicadores rápidos de la semana -->
+        <div class="agenda-summary-grid">
+          <div class="agenda-pill" style="background: #f0fdf4; border-color: #bbf7d0;">
+            <span style="font-size: 0.7rem; font-weight: 600; color: #166534;">Bloques Libres</span>
+            <strong id="tecEspaciosLibres" style="font-size: 1rem; color: #15803d;">0</strong>
+          </div>
+          <div class="agenda-pill" style="background: #fef2f2; border-color: #fecaca;">
+            <span style="font-size: 0.7rem; font-weight: 600; color: #991b1b;">Ocupados</span>
+            <strong id="tecCitasOcupadas" style="font-size: 1rem; color: #b91c1c;">0</strong>
+          </div>
+          <div class="agenda-pill" style="background: #f8fafc; border-color: #cbd5e1;">
+            <span style="font-size: 0.7rem; font-weight: 600; color: #334155;">Días Libres</span>
+            <strong id="tecDiasLibres" style="font-size: 1rem; color: #0f172a;">0</strong>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="agenda-table">
+            <thead>
+              <tr id="encabezadoSemanaTecnico">
+                <th style="width: 65px;">Hora</th>
+              </tr>
+            </thead>
+            <tbody id="cuerpoSemanaTecnico">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- PIE DE PÁGINA -->
+  <footer>
+    <p>Desarrollado por <strong>Digital Processes S.A. de C.V.</strong> | RepairFlow v1.0</p>
+  </footer>
+
+  <!-- Librería de Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Tu configuración de cliente Supabase -->
+  <script src="script.js"></script>
+  <!-- Lógica dinámica del panel de técnico -->
+  <script src="tecnico.js"></script>
+</body>
+</html>

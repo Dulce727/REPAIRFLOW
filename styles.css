@@ -1,0 +1,200 @@
+:root {
+    --primary-teal: #18818f;
+    --primary-dark: #125761;
+    --accent-blue: #1c455d;
+    --bg-gradient-start: #f4f8fb;
+    --bg-gradient-end: #e2edf4;
+    --text-main: #1c2d37;
+    --text-muted: #5e717d;
+    --border-color: #d1dfa7;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.login-container {
+    display: flex;
+    width: 100%;
+    max-width: 950px;
+    min-height: 580px;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(24, 129, 143, 0.12);
+    overflow: hidden;
+    margin: 20px;
+}
+
+/* Panel Izquierdo */
+.brand-panel {
+    flex: 1.1;
+    background-color: #e5e7eb; /* Fondo adaptado para los logos */
+    border-right: 1px solid #d1d5db;
+    padding: 40px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.brand-content {
+    text-align: center;
+    width: 100%;
+}
+
+.main-logo-container {
+    margin-bottom: 15px;
+}
+
+.project-logo {
+    max-width: 280px;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+}
+
+.tagline {
+    font-size: 0.88rem;
+    color: var(--primary-teal);
+    font-style: italic;
+    font-weight: 500;
+    margin-bottom: 25px;
+}
+
+.divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, #d1dfa7, transparent);
+    margin: 20px 0;
+}
+
+.company-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.company-text {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.company-logo {
+    max-width: 140px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.company-name {
+    font-size: 0.82rem;
+    color: var(--accent-blue);
+}
+
+/* Panel Derecho */
+.form-panel {
+    flex: 1;
+    padding: 40px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #fafcfd;
+}
+
+.form-content h2 {
+    font-size: 1.7rem;
+    color: var(--accent-blue);
+    font-weight: 700;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    margin-bottom: 25px;
+}
+
+.input-group {
+    margin-bottom: 18px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent-blue);
+    margin-bottom: 6px;
+}
+
+/* Inputs de Texto y Desplegable de Roles */
+.input-group input, 
+.role-select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #dbe6ee;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #ffffff;
+    color: var(--text-main);
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.input-group input:focus, 
+.role-select:focus {
+    outline: none;
+    border-color: var(--primary-teal);
+    box-shadow: 0 0 0 3px rgba(24, 129, 143, 0.15);
+}
+
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.83rem;
+    margin-bottom: 22px;
+}
+
+.remember-me {
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.forgot-pass {
+    color: var(--primary-teal);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 13px;
+    background-color: var(--primary-teal);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.btn-primary:hover {
+    background-color: var(--primary-dark);
+}
+
+.form-footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 0.73rem;
+    color: var(--text-muted);
+}

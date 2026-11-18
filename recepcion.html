@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepairFlow - Recepción de Equipos</title>
+    
+    <!-- Favicon de Digital Processes -->
+    <link rel="icon" type="image/jpeg" href="logo-digitalprocesses.jpeg">
+    
+    <link rel="stylesheet" href="dashboard-styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+            font-size: 13px;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Topbar Compacta */
+        .topbar-custom {
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .user-badge-custom {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+
+        /* Cards y Layout */
+        .card-custom {
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            padding: 16px;
+        }
+
+        .card-header-custom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #f1f5f9;
+            margin-bottom: 14px;
+        }
+
+        .header-title-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #0d9488;
+            margin-bottom: 10px;
+        }
+
+        /* Inputs y Selects */
+        .form-group-custom {
+            margin-bottom: 10px;
+        }
+
+        .form-group-custom label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 3px;
+        }
+
+        .form-control-custom {
+            width: 100%;
+            padding: 6px 9px;
+            font-size: 12.5px;
+            color: #1e293b;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            transition: all 0.15s ease-in-out;
+            box-sizing: border-box;
+        }
+
+        .form-control-custom:focus {
+            outline: none;
+            border-color: #0d9488;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+        }
+
+        /* Botones */
+        .btn-custom-primary {
+            background-color: #0d9488;
+            color: #ffffff;
+            border: none;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .btn-custom-primary:hover {
+            background-color: #0f766e;
+        }
+
+        .btn-custom-secondary {
+            background-color: #f1f5f9;
+            color: #475569;
+            border: 1px solid #cbd5e1;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 7px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn-custom-secondary:hover {
+            background-color: #e2e8f0;
+        }
+
+        /* Tabla estilizada */
+        .table-custom {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 12px;
+        }
+
+        .table-custom th {
+            background-color: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 8px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: left;
+        }
+
+        .table-custom td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+        }
+
+        .badge-success {
+            background: #dcfce7;
+            color: #15803d;
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Estilos del Calendario de Disponibilidad */
+        .calendar-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .calendar-table th {
+            background-color: #f8fafc;
+            color: #334155;
+            font-weight: 700;
+            font-size: 11.5px;
+            padding: 9px 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .calendar-table td {
+            padding: 7px 8px;
+            border: 1px solid #e2e8f0;
+            vertical-align: middle;
+        }
+
+        .slot-disponible {
+            background-color: #f0fdf4;
+            color: #166534;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11.5px;
+            transition: background-color 0.15s ease;
+        }
+
+        .slot-disponible:hover {
+            background-color: #dcfce7;
+        }
+
+        .slot-ocupado {
+            background-color: #fef2f2;
+            color: #991b1b;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Encabezado Superior -->
+    <header class="topbar-custom">
+        <div class="brand-info" style="display: flex; align-items: center; gap: 12px;">
+            <img src="logo-repairflow.png" alt="RepairFlow Logo" style="height: 28px;">
+            <span style="font-size: 11px; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <span class="user-badge-custom"><i class="fa-solid fa-headset"></i> Módulo Recepción / Caja</span>
+            <a href="index.html" class="btn-custom-secondary" style="color: #dc2626; border-color: #fca5a5; background: #fff5f5;">
+                <i class="fa-solid fa-right-from-bracket"></i> Salir
+            </a>
+        </div>
+    </header>
+
+    <!-- Área de Trabajo de Ancho Completo -->
+    <main style="width: 100%; max-width: 100%; margin: 12px 0; padding: 0 14px; box-sizing: border-box;">
+        <div style="display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 14px; align-items: start;">
+            
+            <!-- FORMULARIO DE RECEPCIÓN -->
+            <div class="card-custom">
+                <div class="card-header-custom">
+                    <div class="header-title-group">
+                        <i class="fa-solid fa-cash-register" style="color: #0d9488;"></i>
+                        <span>Recepción de Equipo</span>
+                    </div>
+                </div>
+
+                <form id="form-nueva-recepcion">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                        
+                        <!-- Datos del Cliente -->
+                        <div>
+                            <div class="section-title">Datos del Cliente</div>
+                            <div class="form-group-custom">
+                                <label for="cliente-nombre">Nombre Completo *</label>
+                                <input type="text" id="cliente-nombre" class="form-control-custom" placeholder="Ej. Ana Hernández" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="cliente-telefono">Teléfono / WhatsApp *</label>
+                                <input type="tel" id="cliente-telefono" class="form-control-custom" placeholder="Ej. 6631237145" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="cliente-correo">Correo Electrónico</label>
+                                <input type="email" id="cliente-correo" class="form-control-custom" placeholder="correo@ejemplo.com">
+                            </div>
+                        </div>
+
+                        <!-- Datos del Dispositivo -->
+                        <div>
+                            <div class="section-title">Datos del Dispositivo</div>
+                            <div class="form-group-custom">
+                                <label for="tipo-dispositivo">Tipo de Equipo *</label>
+                                <select id="tipo-dispositivo" class="form-control-custom" required>
+                                    <option value="">Selecciona una opción...</option>
+                                    <option value="Smartphone">Smartphone / Celular</option>
+                                    <option value="Laptop">Laptop / Notebook</option>
+                                    <option value="Tablet">Tablet / iPad</option>
+                                    <option value="Consola">Consola de Videojuegos</option>
+                                    <option value="PC">PC de Escritorio</option>
+                                </select>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="equipo-marca">Marca y Modelo *</label>
+                                <input type="text" id="equipo-marca" class="form-control-custom" placeholder="Ej. iPhone 13 Pro" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="equipo-serie">Número de Serie / IMEI</label>
+                                <input type="text" id="equipo-serie" class="form-control-custom" placeholder="Opcional para garantía">
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="equipo-pass">Contraseña / Patrón</label>
+                                <input type="text" id="equipo-pass" class="form-control-custom" placeholder="PIN o Patrón del equipo">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diagnóstico e Indicadores -->
+                    <div style="margin-top: 8px; border-top: 1px solid #f1f5f9; padding-top: 10px;">
+                        <div class="section-title">Diagnóstico e Información de Servicio</div>
+                        
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                            <div class="form-group-custom">
+                                <label for="falla-reportada">Falla Reportada *</label>
+                                <textarea id="falla-reportada" class="form-control-custom" rows="2" placeholder="Descripción detallada de la falla..." required></textarea>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="observaciones">Observaciones / Estado Físico</label>
+                                <textarea id="observaciones" class="form-control-custom" rows="2" placeholder="Detalles estéticos (rayones, golpes, etc.)"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Presupuesto, Anticipo y Programación de Agenda -->
+                        <div style="display: grid; grid-template-columns: 1fr 1fr 1.4fr 1.1fr 0.9fr; gap: 10px; margin-top: 4px;">
+                            <div class="form-group-custom">
+                                <label for="costo-estimado">Presupuesto ($) *</label>
+                                <input type="number" id="costo-estimado" class="form-control-custom" placeholder="0.00" step="0.01" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="anticipo">Anticipo ($)</label>
+                                <input type="number" id="anticipo" class="form-control-custom" placeholder="0.00" step="0.01">
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="tecnico-asignado">Asignar Técnico / Ing.</label>
+                                <select id="tecnico-asignado" class="form-control-custom">
+                                    <option value="">Cargando ingenieros...</option>
+                                </select>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="fecha-cita">Día Agendado *</label>
+                                <input type="date" id="fecha-cita" class="form-control-custom" required>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="hora-cita">Hora *</label>
+                                <select id="hora-cita" class="form-control-custom" required>
+                                    <option value="00:00" selected>12:00 AM</option>
+                                    <option value="09:00">09:00 AM</option>
+                                    <option value="10:00">10:00 AM</option>
+                                    <option value="11:00">11:00 AM</option>
+                                    <option value="12:00">12:00 PM</option>
+                                    <option value="13:00">01:00 PM</option>
+                                    <option value="14:00">02:00 PM</option>
+                                    <option value="15:00">03:00 PM</option>
+                                    <option value="16:00">04:00 PM</option>
+                                    <option value="17:00">05:00 PM</option>
+                                    <option value="18:00">06:00 PM</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones -->
+                    <div style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px;">
+                        <button type="reset" class="btn-custom-secondary">Limpiar</button>
+                        <button type="submit" class="btn-custom-primary">
+                            <i class="fa-solid fa-print"></i> Registrar e Imprimir Ticket
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- TABLA DE EQUIPOS LISTOS -->
+            <div class="card-custom">
+                <div class="card-header-custom" style="border-bottom-color: #e2e8f0;">
+                    <div class="header-title-group">
+                        <i class="fa-solid fa-box-open" style="color: #16a34a;"></i>
+                        <span>Equipos Listos para Entrega</span>
+                    </div>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Folio</th>
+                                <th>Cliente</th>
+                                <th>Equipo</th>
+                                <th>Estatus</th>
+                                <th style="text-align: center;">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaEquiposEntrega">
+                            <tr>
+                                <td style="font-weight: 700; color: #0f172a;">202930</td>
+                                <td>Roberto Gómez</td>
+                                <td>HP Pavilion 14</td>
+                                <td><span class="badge-success"><i class="fa-solid fa-check"></i> Listo</span></td>
+                                <td style="text-align: center;">
+                                    <button class="btn-custom-primary" style="background: #16a34a; font-size: 11px; padding: 4px 8px;">
+                                        <i class="fa-solid fa-hand-holding-dollar"></i> Cobrar y Entregar
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 700; color: #0f172a;">202935</td>
+                                <td>Laura Fernández</td>
+                                <td>iPhone 12 Pro</td>
+                                <td><span class="badge-success"><i class="fa-solid fa-check"></i> Listo</span></td>
+                                <td style="text-align: center;">
+                                    <button class="btn-custom-primary" style="background: #16a34a; font-size: 11px; padding: 4px 8px;">
+                                        <i class="fa-solid fa-hand-holding-dollar"></i> Cobrar y Entregar
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- SECCIÓN INFERIOR: CALENDARIO DE DISPONIBILIDAD Y CARGA DE TRABAJO -->
+        <section class="card-custom" style="margin-top: 14px;">
+            <div class="card-header-custom" style="flex-wrap: wrap;">
+                <div class="header-title-group">
+                    <i class="fa-solid fa-calendar-days" style="color: #0d9488;"></i>
+                    <div>
+                        <span>Calendario de Disponibilidad y Flujo de Trabajo por Técnico</span>
+                        <small style="display: block; font-weight: 400; font-size: 11px; color: #64748b;">
+                            Consulta la saturación de cada ingeniero y haz clic en un espacio disponible para agendar en el formulario.
+                        </small>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btnDiaAnterior" class="btn-custom-secondary">
+                        <i class="fa-solid fa-chevron-left"></i> Anterior
+                    </button>
+                    <input type="date" id="calendarioFechaFiltro" class="form-control-custom" style="width: auto; font-weight: 600;">
+                    <button type="button" id="btnDiaSiguiente" class="btn-custom-secondary">
+                        Siguiente <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tarjetas Semáforo de Carga Actual -->
+            <div id="resumenCargaTecnicosRecepcion" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px;">
+            </div>
+
+            <!-- Tabla de Horarios por Ingeniero / Técnico -->
+            <div style="overflow-x: auto;">
+                <table class="calendar-table">
+                    <thead>
+                        <tr id="encabezadoCalendarioTecnicos">
+                            <th style="width: 90px;">Hora</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoCalendarioTecnicos">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal del Ticket -->
+    <div id="modalTicket" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.5); align-items:center; justify-content:center; z-index:2000;">
+        <div id="contenidoTicket" style="background:white; padding:18px; border-radius:8px; width:100%; max-width:320px; font-family: monospace; color:#000; font-size: 11px;">
+            <div style="text-align:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size: 16px;">REPAIRFLOW</h3>
+                <p style="margin:2px 0; font-size:11px; color:#64748b;">Taller de Reparaciones</p>
+                <hr style="border-top:1px dashed #000; margin:6px 0;">
+                <h4 style="margin:4px 0;">ORDEN DE SERVICIO</h4>
+                <h2 id="ticketFolio" style="margin:4px 0; background:#eee; padding:4px; font-size: 18px;">#202941</h2>
+            </div>
+            
+            <div style="line-height:1.4;">
+                <p style="margin: 2px 0;"><strong>Fecha:</strong> <span id="ticketFecha"></span></p>
+                <p style="margin: 2px 0;"><strong>Cliente:</strong> <span id="ticketCliente"></span></p>
+                <p style="margin: 2px 0;"><strong>Teléfono:</strong> <span id="ticketTelefono"></span></p>
+                <hr style="border-top:1px dashed #000; margin:6px 0;">
+                <p style="margin: 2px 0;"><strong>Equipo:</strong> <span id="ticketEquipo"></span></p>
+                <p style="margin: 2px 0;"><strong>Falla:</strong> <span id="ticketFalla"></span></p>
+                <p style="margin: 2px 0;"><strong>Cita / Entrega:</strong> <span id="ticketCita"></span></p>
+                <hr style="border-top:1px dashed #000; margin:6px 0;">
+                <p style="margin: 2px 0;"><strong>Costo Est.:</strong> $<span id="ticketCosto"></span></p>
+                <p style="margin: 2px 0;"><strong>Anticipo:</strong> $<span id="ticketAnticipo"></span></p>
+            </div>
+
+            <div style="text-align:center; margin-top:10px; font-size:10px;">
+                <p style="margin:2px 0;">Conserve este ticket para recoger su equipo.</p>
+                <div style="margin-top:10px; display:flex; gap:8px; justify-content:center;">
+                    <button onclick="window.print()" class="btn-custom-primary" style="padding:4px 8px;">Imprimir</button>
+                    <button onclick="document.getElementById('modalTicket').style.display='none'" class="btn-custom-secondary" style="padding:4px 8px;">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts y Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="script.js"></script>
+    <script src="recepcion.js"></script>
+</body>
+</html>

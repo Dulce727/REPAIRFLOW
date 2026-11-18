@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RepairFlow - Portal de Consulta de Clientes</title>
+    
+    <!-- Favicon de Digital Processes -->
+    <link rel="icon" type="image/jpeg" href="logo-digitalprocesses.jpeg">
+    
+    <!-- Hoja de Estilos Independiente -->
+    <link rel="stylesheet" href="cliente-styles.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+    <!-- BARRA SUPERIOR -->
+    <header class="topbar-custom">
+        <div class="logo-container" style="display: flex; align-items: center; gap: 12px;">
+            <img src="logo-repairflow.png" alt="RepairFlow Logo">
+            <span style="font-size: 12px; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
+        </div>
+        <a href="index.html" class="btn-portal">
+            <i class="fa-solid fa-user-lock"></i> Acceso de Personal
+        </a>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL FULL-WIDTH -->
+    <main class="hero-container">
+        
+        <!-- COLUMNA IZQUIERDA -->
+        <section class="info-section">
+            
+            <div class="card-custom info-header">
+                <div class="badge-tag">
+                    <i class="fa-solid fa-circle-check"></i> Portal Oficial de Clientes
+                </div>
+                <h1>Seguimiento en Tiempo Real</h1>
+                <p class="tagline">"El flujo perfecto para tus reparaciones"</p>
+                <p class="description">
+                    Bienvenido a <strong>RepairFlow</strong>. Revisa el avance técnico, diagnósticos y estatus actualizado de tu equipo en nuestro laboratorio.
+                </p>
+            </div>
+
+            <!-- PASOS PARA CONSULTAR -->
+            <div class="card-custom">
+                <div class="section-title">
+                    <i class="fa-solid fa-list-check"></i> ¿Cómo realizar tu consulta?
+                </div>
+                
+                <div class="step-item">
+                    <div class="step-icon"><i class="fa-solid fa-receipt"></i></div>
+                    <div class="step-text">
+                        <h4>1. Ubica tu comprobante</h4>
+                        <p>Encuentra tu folio en tu comprobante físico o correo asignado.</p>
+                    </div>
+                </div>
+
+                <div class="step-item">
+                    <div class="step-icon"><i class="fa-solid fa-keyboard"></i></div>
+                    <div class="step-text">
+                        <h4>2. Ingresa el código</h4>
+                        <p>Escribe tu folio en la casilla lateral (ej. <strong>202938</strong>).</p>
+                    </div>
+                </div>
+
+                <div class="step-item">
+                    <div class="step-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                    <div class="step-text">
+                        <h4>3. Revisa el avance</h4>
+                        <p>Haz clic en 'Consultar Estado' para conocer los detalles del servicio.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PREGUNTAS FRECUENTES -->
+            <div class="card-custom">
+                <div class="section-title">
+                    <i class="fa-solid fa-circle-question"></i> Preguntas Frecuentes
+                </div>
+                
+                <div class="faq-item">
+                    <p class="faq-question">¿Dónde encuentro mi número de folio?</p>
+                    <p class="faq-answer">Se encuentra impreso en la parte superior derecha de tu ticket físico o en el correo de recepción de tu equipo.</p>
+                </div>
+
+                <div class="faq-item">
+                    <p class="faq-question">¿Cuánto tarda la actualización del estado?</p>
+                    <p class="faq-answer">Los técnicos actualizan el sistema inmediatamente después de cada prueba o cambio de refacción realizado.</p>
+                </div>
+
+                <div class="faq-item">
+                    <p class="faq-question">¿Puedo pasar a recoger mi equipo al ver "Listo para Entrega"?</p>
+                    <p class="faq-answer">¡Sí! En cuanto veas el estado final, puedes acudir al taller en el horario de atención habitual.</p>
+                </div>
+
+                <div class="faq-item">
+                    <p class="faq-question">¿Qué pasa si pierdo mi ticket o folio de seguimiento?</p>
+                    <p class="faq-answer">Puedes ponerte en contacto con soporte proporcionando tu identificación y los datos registrados al ingresar el equipo.</p>
+                </div>
+
+                <div class="faq-item">
+                    <p class="faq-question">¿Las reparaciones cuentan con garantía?</p>
+                    <p class="faq-answer">Sí, todos nuestros servicios técnicos incluyen garantía válida presentando tu nota o número de folio.</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- COLUMNA DERECHA -->
+        <section>
+            <div class="search-card">
+                <h2><i class="fa-solid fa-screwdriver-wrench" style="color: #0d9488;"></i> Consulta tu Orden</h2>
+                <p class="search-sub">Ingresa el folio de tu servicio:</p>
+
+                <div class="input-box">
+                    <i class="fa-solid fa-hashtag"></i>
+                    <input type="text" id="folioInput" placeholder="Ej. 202938">
+                </div>
+
+                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                    <button type="button" class="btn-search" id="btnBuscar" style="flex: 2; margin-top: 0;">
+                        <i class="fa-solid fa-magnifying-glass"></i> Consultar Estado
+                    </button>
+                    <button type="button" id="btnLimpiar" style="flex: 1; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">
+                        <i class="fa-solid fa-eraser"></i> Limpiar
+                    </button>
+                </div>
+
+                <!-- RESULTADO CON TABLA DE ESTADOS -->
+                <div id="statusResult" class="status-result">
+                    <div class="result-header">
+                        <div>
+                            <span style="font-size: 11px; color: #64748b; display: block;">Folio de Servicio:</span>
+                            <span style="font-weight: 700; color: #0f172a; font-size: 1.05rem;" id="resFolio">-</span>
+                        </div>
+                        <span class="status-badge" id="resEstado">-</span>
+                    </div>
+                    
+                    <div class="result-grid" style="margin-bottom: 12px;">
+                        <div class="result-item">
+                            Equipo:
+                            <strong id="resEquipo">-</strong>
+                        </div>
+                        <div class="result-item">
+                            Técnico Asignado:
+                            <strong id="resTecnico">-</strong>
+                        </div>
+                    </div>
+
+                    <!-- TABLA DE HISTORIAL DE ESTADOS -->
+                    <div class="section-title" style="margin-top: 10px; margin-bottom: 6px;">
+                        <i class="fa-solid fa-list-check"></i> Flujo de Estado del Equipo
+                    </div>
+                    
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Etapa</th>
+                                <th>Estado</th>
+                                <th style="text-align: center;">Estatus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="timelineTableBody">
+                            <!-- Se llena dinámicamente con JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- BLOQUE DE SOPORTE -->
+                <div class="support-card">
+                    <h4><i class="fa-solid fa-headset" style="color: #0d9488;"></i> Atención y Soporte</h4>
+                    <div class="support-detail">
+                        <i class="fa-solid fa-envelope" style="color: #0d9488;"></i>
+                        <span>Correo: <a href="mailto:verenice6975@tectijuana.edu.mx">verenice6975@tectijuana.edu.mx</a></span>
+                    </div>
+                    <div class="support-detail">
+                        <i class="fa-solid fa-clock" style="color: #0d9488;"></i>
+                        <span>Horario: Lunes a Viernes de 7:00 am a 5:00 pm</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- PIE DE PÁGINA -->
+    <footer>
+        <p>Desarrollado por <strong>Digital Processes S.A. de C.V.</strong> | RepairFlow v1.0</p>
+    </footer>
+
+    <!-- LIBRERÍAS AL FINAL -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="cliente.js"></script>
+</body>
+</html>
