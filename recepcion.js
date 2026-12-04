@@ -1,4 +1,4 @@
-// recepcion.js - Lógica dinámica exclusiva para la Recepción, Caja y Agenda de Técnicos
+// recepcion.js - Lógica dinámica exclusiva para la Recepción, Control de Saldos, Resguardo y Agenda de Técnicos
 
 const HORARIOS_TALLER = [
     '09:00', '10:00', '11:00', '12:00',
@@ -7,9 +7,78 @@ const HORARIOS_TALLER = [
 
 let listaTecnicosRecep = [];
 let listaOrdenesRecep = [];
+let folioAbandonoActivo = '';
+
+// Estado del modal moderno de abonos
+let ordenAbonoActiva = {
+    folio: '',
+    cliente: '',
+    total: 0,
+    anticipoActual: 0,
+    metodo: 'Efectivo'
+};
+
+function mostrarToastRecepcion(titulo, mensaje) {
+    const toast = document.getElementById('toastRecepcion');
+    const elTit = document.getElementById('toastTitulo');
+    const elMsg = document.getElementById('toastMensaje');
+    if (!toast || !elTit || !elMsg) return;
+
+    elTit.textContent = titulo;
+    elMsg.textContent = mensaje;
+    toast.style.display = 'flex';
+
+    clearTimeout(window._toastTimerRecep);
+    window._toastTimerRecep = setTimeout(() => {
+        toast.style.display = 'none';
+    }, 4200);
+}
+
+function formatearFechaLocalISORecep(fechaObj) {
+    const anio = fechaObj.getFullYear();
+    const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
+    const dia = String(fechaObj.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+function horaAMinutosRecep(horaStr) {
+    if (!horaStr) return null;
+    const [h, m] = horaStr.slice(0, 5).split(':').map(Number);
+    return h * 60 + (m || 0);
+}
+
+function calcularDiasEnEspera(orden) {
+    const fechaBaseStr = orden.fecha_cita || orden.fecha || orden.created_at;
+    if (!fechaBaseStr) return 0;
+
+    const soloFecha = String(fechaBaseStr).slice(0, 10);
+    const [anio, mes, dia] = soloFecha.split('-').map(Number);
+    if (!anio || !mes || !dia) return 0;
+
+    const fechaOrden = new Date(anio, mes - 1, dia, 12, 0, 0);
+    const hoy = new Date();
+    hoy.setHours(12, 0, 0, 0);
+
+    const diffMs = hoy - fechaOrden;
+    return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+}
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const hoy = new Date().toISOString().split('T')[0];
+    const storedName = localStorage.getItem('userName');
+    const badgeUser = document.getElementById('userNameRecepcion');
+    if (badgeUser && storedName) {
+        badgeUser.textContent = `${storedName} • Recepción`;
+    }
+
+    const btnLogout = document.getElementById('btnLogoutRecepcion');
+    if (btnLogout) {
+        btnLogout.addEventListener('click', () => {
+            localStorage.removeItem('userName');
+            localStorage.removeItem('userRole');
+        });
+    }
+
+    const hoy = formatearFechaLocalISORecep(new Date());
 
     const inputFechaCita = document.getElementById('fecha-cita');
     const inputFiltroCal = document.getElementById('calendarioFechaFiltro');
@@ -17,7 +86,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (inputFechaCita && !inputFechaCita.value) inputFechaCita.value = hoy;
     if (inputFiltroCal && !inputFiltroCal.value) inputFiltroCal.value = hoy;
 
-    // Eventos de navegación del calendario
     document.getElementById('btnDiaAnterior')?.addEventListener('click', () => cambiarDiaCalendario(-1));
     document.getElementById('btnDiaSiguiente')?.addEventListener('click', () => cambiarDiaCalendario(1));
 
@@ -32,24 +100,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    document.getElementById('buscadorSaldosOrden')?.addEventListener('input', renderizarControlSaldos);
+    document.getElementById('filtroEstadoSaldo')?.addEventListener('change', renderizarControlSaldos);
+    document.getElementById('filtroResguardoEntregas')?.addEventListener('change', cargarEquiposListos);
+
+    inicializarModalAbono();
+    inicializarModalAbandono();
     await cargarTecnicosYAgenda();
     await cargarEquiposListos();
+    await cargarHistorialCortesRecepcion();
     inicializarFormulario();
+    inicializarCorteCajaRecepcion();
 });
 
 function cambiarDiaCalendario(deltaDias) {
     const inputFiltroCal = document.getElementById('calendarioFechaFiltro');
     if (!inputFiltroCal || !inputFiltroCal.value) return;
 
-    const fechaActual = new Date(inputFiltroCal.value + 'T12:00:00');
-    fechaActual.setDate(fechaActual.getDate() + deltaDias);
-    const nuevaFecha = fechaActual.toISOString().split('T')[0];
+    const [anio, mes, dia] = inputFiltroCal.value.split('-').map(Number);
+    const fechaActual = new Date(anio, mes - 1, dia + deltaDias, 12, 0, 0);
+    const nuevaFecha = formatearFechaLocalISORecep(fechaActual);
 
     inputFiltroCal.value = nuevaFecha;
     renderizarAgendaTecnicos(nuevaFecha);
 }
 
-// 1. Carga ingenieros, técnicos, órdenes y renderiza el calendario de disponibilidad
+// 1. Carga ingenieros, técnicos, órdenes y renderiza agenda + control de saldos
 async function cargarTecnicosYAgenda() {
     const selectTecnico = document.getElementById('tecnico-asignado');
 
@@ -62,6 +138,7 @@ async function cargarTecnicosYAgenda() {
             supabaseClient
                 .from('ordenes')
                 .select('*')
+                .order('id', { ascending: false })
         ]);
 
         if (!errUsr && usuarios) {
@@ -73,7 +150,6 @@ async function cargarTecnicosYAgenda() {
                     const esIngeniero = (usr.rol || '').toLowerCase().includes('ingeniero');
                     const prefijo = esIngeniero ? 'Ing.' : 'Téc.';
 
-                    // Guarda el nombre exacto (ej. "Luis Garcia") para coincidir con tecnico.js
                     option.value = usr.nombre;
                     option.textContent = `${prefijo} ${usr.nombre}`;
                     selectTecnico.appendChild(option);
@@ -85,12 +161,244 @@ async function cargarTecnicosYAgenda() {
             listaOrdenesRecep = ordenes;
         }
 
-        const fechaActiva = document.getElementById('calendarioFechaFiltro')?.value || new Date().toISOString().split('T')[0];
+        const fechaActiva = document.getElementById('calendarioFechaFiltro')?.value || formatearFechaLocalISORecep(new Date());
         renderizarAgendaTecnicos(fechaActiva);
+        renderizarControlSaldos();
 
     } catch (err) {
         console.error('Error al cargar personal y agenda:', err);
     }
+}
+
+// =========================================================
+// CONTROL DE SALDOS, ANTICIPOS Y MODAL MODERNO DE ABONOS
+// =========================================================
+function renderizarControlSaldos() {
+    const tbody = document.getElementById('tablaControlSaldos');
+    if (!tbody) return;
+
+    const textoBusqueda = (document.getElementById('buscadorSaldosOrden')?.value || '').toLowerCase().trim();
+    const filtroSaldo = document.getElementById('filtroEstadoSaldo')?.value || 'todos';
+
+    const filtradas = listaOrdenesRecep.filter(o => {
+        const total = Number(o.costo) || 0;
+        const anticipo = Number(o.anticipo) || 0;
+        const restante = Math.max(0, total - anticipo);
+
+        if (filtroSaldo === 'pendiente' && restante <= 0) return false;
+        if (filtroSaldo === 'liquidado' && restante > 0) return false;
+
+        if (!textoBusqueda) return true;
+        const folio = String(o.folio || '').toLowerCase();
+        const cliente = String(o.cliente_nombre || '').toLowerCase();
+        const equipo = String(o.equipo || '').toLowerCase();
+
+        return folio.includes(textoBusqueda) || cliente.includes(textoBusqueda) || equipo.includes(textoBusqueda);
+    });
+
+    let sumaTotal = 0;
+    let sumaAnticipo = 0;
+    let sumaRestante = 0;
+
+    filtradas.forEach(o => {
+        const total = Number(o.costo) || 0;
+        const anticipo = Number(o.anticipo) || 0;
+        const restante = Math.max(0, total - anticipo);
+        sumaTotal += total;
+        sumaAnticipo += anticipo;
+        sumaRestante += restante;
+    });
+
+    const elTotal = document.getElementById('kpiSaldosTotal');
+    const elAnticipo = document.getElementById('kpiSaldosAnticipo');
+    const elRestante = document.getElementById('kpiSaldosRestante');
+
+    if (elTotal) elTotal.textContent = `$${sumaTotal.toFixed(2)}`;
+    if (elAnticipo) elAnticipo.textContent = `$${sumaAnticipo.toFixed(2)}`;
+    if (elRestante) elRestante.textContent = `$${sumaRestante.toFixed(2)}`;
+
+    if (filtradas.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="9" style="text-align: center; color: #94a3b8; padding: 20px;">
+                    No se encontraron órdenes que coincidan con la búsqueda.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = filtradas.map(o => {
+        const total = Number(o.costo) || 0;
+        const anticipo = Number(o.anticipo) || 0;
+        const restante = Math.max(0, total - anticipo);
+        const pagadoCompleto = restante <= 0;
+
+        return `
+            <tr>
+                <td class="mono-text" style="font-weight: 700; color: #059669;">#${o.folio}</td>
+                <td>
+                    <strong>${o.cliente_nombre || 'Cliente'}</strong>
+                    <small style="display:block; color:#64748b; font-size:0.72rem;">${o.cliente_telefono || ''}</small>
+                </td>
+                <td>${o.equipo || ''}</td>
+                <td><span class="${pagadoCompleto ? 'badge-success' : 'badge-pending'}">${o.estatus || 'Recibido'}</span></td>
+                <td style="font-size: 0.76rem; color: #475569;">${o.metodo_pago || 'Efectivo'}</td>
+                <td class="mono-text" style="text-align: right; font-weight: 600;">$${total.toFixed(2)}</td>
+                <td class="mono-text" style="text-align: right; font-weight: 700; color: #059669;">$${anticipo.toFixed(2)}</td>
+                <td class="mono-text" style="text-align: right; font-weight: 800; color: ${pagadoCompleto ? '#16a34a' : '#d97706'};">
+                    $${restante.toFixed(2)}
+                </td>
+                <td style="text-align: center;">
+                    ${pagadoCompleto
+                        ? '<span class="badge-success"><i class="fa-solid fa-check-double"></i> Liquidado</span>'
+                        : `<button onclick="abrirModalAbono('${o.folio}')" class="btn-custom-secondary" style="font-size: 0.73rem; padding: 5px 10px;">
+                             <i class="fa-solid fa-plus"></i> Abonar
+                           </button>`
+                    }
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+window.abrirModalAbono = function(folio) {
+    const orden = listaOrdenesRecep.find(o => String(o.folio) === String(folio));
+    if (!orden) return;
+
+    const total = Number(orden.costo) || 0;
+    const anticipoActual = Number(orden.anticipo) || 0;
+    const restante = Math.max(0, total - anticipoActual);
+
+    ordenAbonoActiva = {
+        folio: String(orden.folio),
+        cliente: orden.cliente_nombre || 'Cliente',
+        total,
+        anticipoActual,
+        metodo: orden.metodo_pago || 'Efectivo'
+    };
+
+    document.getElementById('abonoModalFolio').textContent = `#${ordenAbonoActiva.folio}`;
+    document.getElementById('abonoModalCliente').textContent = ordenAbonoActiva.cliente;
+    document.getElementById('abonoModalTotal').textContent = `$${total.toFixed(2)}`;
+    document.getElementById('abonoModalActual').textContent = `$${anticipoActual.toFixed(2)}`;
+    document.getElementById('abonoModalRestante').textContent = `$${restante.toFixed(2)}`;
+
+    const mitad = +(restante / 2).toFixed(2);
+    const btnLiquidar = document.getElementById('btnChipLiquidar');
+    const btnMitad = document.getElementById('btnChipMitad');
+
+    if (btnLiquidar) {
+        btnLiquidar.innerHTML = `<i class="fa-solid fa-check-double"></i> Liquidar todo ($${restante.toFixed(2)})`;
+        btnLiquidar.onclick = () => {
+            document.getElementById('inputMontoAbonoModal').value = restante.toFixed(2);
+            actualizarVistaPreviaAbono();
+        };
+    }
+
+    if (btnMitad) {
+        btnMitad.textContent = `50% restante ($${mitad.toFixed(2)})`;
+        btnMitad.onclick = () => {
+            document.getElementById('inputMontoAbonoModal').value = mitad.toFixed(2);
+            actualizarVistaPreviaAbono();
+        };
+    }
+
+    const inputMonto = document.getElementById('inputMontoAbonoModal');
+    inputMonto.max = restante.toFixed(2);
+    inputMonto.value = restante.toFixed(2);
+
+    seleccionarMetodoAbono(ordenAbonoActiva.metodo);
+    actualizarVistaPreviaAbono();
+
+    const modal = document.getElementById('modalAbonoCaja');
+    modal.style.display = 'flex';
+    setTimeout(() => inputMonto.select(), 60);
+};
+
+window.cerrarModalAbono = function() {
+    const modal = document.getElementById('modalAbonoCaja');
+    if (modal) modal.style.display = 'none';
+};
+
+window.seleccionarMetodoAbono = function(metodo) {
+    ordenAbonoActiva.metodo = metodo;
+    document.querySelectorAll('.metodo-pill-btn').forEach(btn => {
+        btn.classList.toggle('selected', btn.dataset.metodo === metodo);
+    });
+};
+
+function actualizarVistaPreviaAbono() {
+    const inputMonto = document.getElementById('inputMontoAbonoModal');
+    const previewEl = document.getElementById('previewNuevoRestante');
+    if (!inputMonto || !previewEl) return;
+
+    const abono = Math.max(0, parseFloat(inputMonto.value) || 0);
+    const restanteActual = Math.max(0, ordenAbonoActiva.total - ordenAbonoActiva.anticipoActual);
+    const nuevoRestante = Math.max(0, restanteActual - abono);
+
+    previewEl.textContent = `$${nuevoRestante.toFixed(2)}`;
+    previewEl.style.color = nuevoRestante === 0 ? '#059669' : '#d97706';
+}
+
+function inicializarModalAbono() {
+    const modal = document.getElementById('modalAbonoCaja');
+    const inputMonto = document.getElementById('inputMontoAbonoModal');
+    const formAbono = document.getElementById('formRegistrarAbonoModal');
+
+    modal?.addEventListener('click', (e) => {
+        if (e.target === modal) cerrarModalAbono();
+    });
+
+    inputMonto?.addEventListener('input', actualizarVistaPreviaAbono);
+
+    formAbono?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const montoAbono = parseFloat(inputMonto.value);
+        const restanteActual = Math.max(0, ordenAbonoActiva.total - ordenAbonoActiva.anticipoActual);
+
+        if (isNaN(montoAbono) || montoAbono <= 0) {
+            mostrarToastRecepcion('Monto inválido', 'Ingresa una cantidad mayor a $0.00.');
+            return;
+        }
+
+        const montoAplicado = Math.min(restanteActual, montoAbono);
+        const nuevoAnticipo = +(ordenAbonoActiva.anticipoActual + montoAplicado).toFixed(2);
+        const nuevoRestante = Math.max(0, +(ordenAbonoActiva.total - nuevoAnticipo).toFixed(2));
+
+        const { error } = await supabaseClient
+            .from('ordenes')
+            .update({
+                anticipo: nuevoAnticipo,
+                metodo_pago: ordenAbonoActiva.metodo
+            })
+            .eq('folio', ordenAbonoActiva.folio);
+
+        if (error) {
+            mostrarToastRecepcion('Error al guardar', error.message);
+            return;
+        }
+
+        const recepcionista = localStorage.getItem('userName') || 'Recepción';
+        await supabaseClient
+            .from('historial_orden')
+            .insert([{
+                folio: ordenAbonoActiva.folio,
+                usuario: recepcionista,
+                accion: 'Abono Registrado en Caja',
+                detalle: `Abono: $${montoAplicado.toFixed(2)} (${ordenAbonoActiva.metodo}) • Anticipo acumulado: $${nuevoAnticipo.toFixed(2)} • Resta: $${nuevoRestante.toFixed(2)}`
+            }]);
+
+        cerrarModalAbono();
+        mostrarToastRecepcion(
+            `¡Abono de $${montoAplicado.toFixed(2)} registrado!`,
+            `Folio #${ordenAbonoActiva.folio} • Anticipo: $${nuevoAnticipo.toFixed(2)} • Resta: $${nuevoRestante.toFixed(2)}`
+        );
+
+        await cargarTecnicosYAgenda();
+        await cargarEquiposListos();
+    });
 }
 
 // Renderiza semáforo de carga y tabla horaria por ingeniero/técnico
@@ -101,7 +409,6 @@ function renderizarAgendaTecnicos(fechaISO) {
 
     if (!resumenDiv || !theadRow || !tbody) return;
 
-    // A) Semáforo de carga activa por técnico/ingeniero
     resumenDiv.innerHTML = listaTecnicosRecep.map(tec => {
         const esIngeniero = (tec.rol || '').toLowerCase().includes('ingeniero');
         const prefijo = esIngeniero ? 'Ing.' : 'Téc.';
@@ -109,7 +416,8 @@ function renderizarAgendaTecnicos(fechaISO) {
         const activas = listaOrdenesRecep.filter(o =>
             o.tecnico &&
             o.tecnico.toLowerCase().includes(tec.nombre.toLowerCase()) &&
-            (o.estatus || '').toLowerCase() !== 'entregado'
+            (o.estatus || '').toLowerCase() !== 'entregado' &&
+            (o.estatus || '').toLowerCase() !== 'abandonado'
         );
 
         const cantidad = activas.length;
@@ -145,33 +453,41 @@ function renderizarAgendaTecnicos(fechaISO) {
         `;
     }).join('');
 
-    // B) Encabezado de columnas con cada técnico/ingeniero
     theadRow.innerHTML = '<th style="width: 90px;">Hora</th>' +
         listaTecnicosRecep.map(tec => {
             const prefijo = (tec.rol || '').toLowerCase().includes('ingeniero') ? 'Ing.' : 'Téc.';
             return `<th>${prefijo} ${tec.nombre}</th>`;
         }).join('');
 
-    // C) Filas horarias (09:00 a 18:00)
     tbody.innerHTML = HORARIOS_TALLER.map(hora => {
+        const slotMin = horaAMinutosRecep(hora);
+
         const celdas = listaTecnicosRecep.map(tec => {
             const citaOcupada = listaOrdenesRecep.find(o => {
                 const mismoTec = o.tecnico && o.tecnico.toLowerCase().includes(tec.nombre.toLowerCase());
                 const mismaFecha = (o.fecha_cita || o.fecha) === fechaISO;
-                const mismaHora = o.hora_cita && o.hora_cita.startsWith(hora);
-                return mismoTec && mismaFecha && mismaHora && (o.estatus || '').toLowerCase() !== 'entregado';
+                const estLower = (o.estatus || '').toLowerCase();
+                const activa = estLower !== 'entregado' && estLower !== 'abandonado';
+                if (!mismoTec || !mismaFecha || !activa || !o.hora_cita) return false;
+
+                const iniMin = horaAMinutosRecep(o.hora_cita);
+                const finMin = o.hora_fin ? horaAMinutosRecep(o.hora_fin) : (iniMin + 60);
+
+                return slotMin >= iniMin && slotMin < finMin;
             });
 
             if (citaOcupada) {
+                const rango = citaOcupada.hora_fin
+                    ? `(${citaOcupada.hora_cita.slice(0, 5)}-${citaOcupada.hora_fin.slice(0, 5)})`
+                    : '';
                 return `
                     <td class="slot-ocupado">
                         <strong>Ocupado (#${citaOcupada.folio})</strong>
-                        <small style="display: block; font-size: 10.5px;">${citaOcupada.equipo}</small>
+                        <small style="display: block; font-size: 10.5px;">${citaOcupada.equipo} ${rango}</small>
                     </td>
                 `;
             }
 
-            // Pasa el usr.nombre exacto para que coincida con option.value del select
             return `
                 <td class="slot-disponible" onclick="seleccionarHorarioCalendario('${tec.nombre}', '${fechaISO}', '${hora}')">
                     + Disponible
@@ -188,7 +504,6 @@ function renderizarAgendaTecnicos(fechaISO) {
     }).join('');
 }
 
-// Al hacer clic en una celda disponible, rellena el técnico, día y hora en el formulario
 window.seleccionarHorarioCalendario = function(nombreExactoTecnico, fechaISO, hora) {
     const selectTec = document.getElementById('tecnico-asignado');
     const inputFecha = document.getElementById('fecha-cita');
@@ -201,65 +516,226 @@ window.seleccionarHorarioCalendario = function(nombreExactoTecnico, fechaISO, ho
     selectTec?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 
-// 2. Cargar la tabla de equipos listos para entrega
+// =========================================================
+// 2. ENTREGAS, RECORDATORIOS WHATSAPP Y RESGUARDO / ABANDONO
+// =========================================================
 async function cargarEquiposListos() {
     const tabla = document.getElementById('tablaEquiposEntrega');
     if (!tabla) return;
 
-    try {
-        const { data: ordenes, error } = await supabaseClient
-            .from('ordenes')
-            .select('*')
-            .or('estatus.eq.Listo para Entrega,estatus.eq.Listo,etapa_index.eq.5');
+    const filtroResguardo = document.getElementById('filtroResguardoEntregas')?.value || 'activos';
 
+    try {
+        let query = supabaseClient.from('ordenes').select('*');
+
+        if (filtroResguardo === 'abandonados') {
+            query = query.eq('estatus', 'Abandonado');
+        } else {
+            query = query.or('estatus.eq.Listo para Entrega,estatus.eq.Listo,etapa_index.eq.5');
+        }
+
+        const { data: ordenes, error } = await query;
         if (error) throw error;
 
-        if (!ordenes || ordenes.length === 0) {
+        let filtradas = ordenes || [];
+        if (filtroResguardo === 'rezagados') {
+            filtradas = filtradas.filter(o => calcularDiasEnEspera(o) >= 15);
+        }
+
+        if (filtradas.length === 0) {
             tabla.innerHTML = `
                 <tr>
-                    <td colspan="5" style="text-align: center; color: #94a3b8; padding: 16px;">
-                        No hay equipos listos para entrega
+                    <td colspan="9" style="text-align: center; color: #94a3b8; padding: 18px;">
+                        No hay equipos en esta categoría.
                     </td>
                 </tr>
             `;
             return;
         }
 
-        tabla.innerHTML = ordenes.map(orden => `
-            <tr>
-                <td style="font-weight: 700; color: #0f172a;">#${orden.folio}</td>
-                <td>${orden.cliente_nombre || 'Cliente'}</td>
-                <td>${orden.equipo}</td>
-                <td><span class="badge-success"><i class="fa-solid fa-check"></i> ${orden.estatus || 'Listo'}</span></td>
-                <td style="text-align: center;">
-                    <button onclick="cobrarYEntregar('${orden.folio}')" class="btn-custom-primary" style="background: #16a34a; font-size: 11px; padding: 4px 8px;">
-                        <i class="fa-solid fa-hand-holding-dollar"></i> Cobrar y Entregar
-                    </button>
-                </td>
-            </tr>
-        `).join('');
+        tabla.innerHTML = filtradas.map(orden => {
+            const total = Number(orden.costo) || 0;
+            const anticipo = Number(orden.anticipo) || 0;
+            const restante = Math.max(0, total - anticipo);
+            const dias = calcularDiasEnEspera(orden);
+            const esAbandonado = (orden.estatus || '').toLowerCase() === 'abandonado';
+
+            let badgeTiempo = `<span class="badge-success">${dias} día${dias === 1 ? '' : 's'}</span>`;
+            if (dias >= 30) {
+                badgeTiempo = `<span class="badge-danger"><i class="fa-solid fa-clock"></i> ${dias} días • Almacenaje</span>`;
+            } else if (dias >= 15) {
+                badgeTiempo = `<span class="badge-pending"><i class="fa-solid fa-bell"></i> ${dias} días • Rezagado</span>`;
+            }
+
+            return `
+                <tr>
+                    <td class="mono-text" style="font-weight: 700; color: #0f172a;">#${orden.folio}</td>
+                    <td>
+                        <strong>${orden.cliente_nombre || 'Cliente'}</strong>
+                        <small style="display:block; color:#64748b; font-size:0.71rem;">${orden.cliente_telefono || 'Sin teléfono'}</small>
+                    </td>
+                    <td>${orden.equipo}</td>
+                    <td>${badgeTiempo}</td>
+                    <td class="mono-text" style="text-align: right;">$${total.toFixed(2)}</td>
+                    <td class="mono-text" style="text-align: right; color: #059669; font-weight: 600;">$${anticipo.toFixed(2)}</td>
+                    <td class="mono-text" style="text-align: right; color: #d97706; font-weight: 800;">$${restante.toFixed(2)}</td>
+                    <td style="text-align: center;">
+                        <button onclick="enviarRecordatorioWhatsApp('${orden.folio}')" class="btn-whatsapp-mini" title="Enviar mensaje por WhatsApp y registrar evidencia">
+                            <i class="fa-brands fa-whatsapp"></i> Avisar
+                        </button>
+                    </td>
+                    <td style="text-align: center;">
+                        <div style="display: inline-flex; gap: 5px; align-items: center;">
+                            <button onclick="cobrarYEntregar('${orden.folio}')" class="btn-custom-primary" style="background: #16a34a; font-size: 11px; padding: 5px 9px;">
+                                <i class="fa-solid fa-hand-holding-dollar"></i> Cobrar $${restante.toFixed(2)}
+                            </button>
+                            ${!esAbandonado && dias >= 30
+                                ? `<button onclick="abrirModalAbandono('${orden.folio}')" class="btn-abandono-mini" title="Mover equipo a estatus de abandono">
+                                     <i class="fa-solid fa-box-archive"></i> Abandono
+                                   </button>`
+                                : ''
+                            }
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
 
     } catch (err) {
         console.error('Error al obtener equipos listos:', err);
     }
 }
 
+window.enviarRecordatorioWhatsApp = async function(folio) {
+    const orden = listaOrdenesRecep.find(o => String(o.folio) === String(folio));
+    if (!orden) return;
+
+    const telLimpio = String(orden.cliente_telefono || '').replace(/\D/g, '');
+    if (!telLimpio) {
+        mostrarToastRecepcion('Sin teléfono', 'Esta orden no tiene un número de WhatsApp registrado.');
+        return;
+    }
+
+    const telefonoMX = telLimpio.length === 10 ? `52${telLimpio}` : telLimpio;
+    const total = Number(orden.costo) || 0;
+    const anticipo = Number(orden.anticipo) || 0;
+    const restante = Math.max(0, total - anticipo);
+    const dias = calcularDiasEnEspera(orden);
+
+    const avisoAlmacenaje = dias >= 30
+        ? ` Te recordamos que al cumplir 30 días en espera aplica cargo por almacenaje conforme a las políticas de tu ticket.`
+        : '';
+
+    const mensaje = `Hola ${orden.cliente_nombre || ''}, te saludamos de *RepairFlow*. Tu equipo *${orden.equipo}* (Folio *#${orden.folio}*) está listo para entrega. Tu saldo restante es de *$${restante.toFixed(2)} MXN*.${avisoAlmacenaje} ¡Te esperamos en recepción!`;
+
+    const recepcionista = localStorage.getItem('userName') || 'Recepción';
+    await supabaseClient
+        .from('historial_orden')
+        .insert([{
+            folio: String(folio),
+            usuario: recepcionista,
+            accion: 'Recordatorio de Entrega (WhatsApp)',
+            detalle: `Notificación enviada al ${orden.cliente_telefono} (${dias} días en espera) • Saldo restante: $${restante.toFixed(2)}`
+        }]);
+
+    mostrarToastRecepcion('Recordatorio registrado', `Abriendo WhatsApp para ${orden.cliente_nombre} (#${folio})...`);
+    window.open(`https://wa.me/${telefonoMX}?text=${encodeURIComponent(mensaje)}`, '_blank');
+};
+
+window.abrirModalAbandono = function(folio) {
+    const orden = listaOrdenesRecep.find(o => String(o.folio) === String(folio));
+    if (!orden) return;
+
+    folioAbandonoActivo = String(orden.folio);
+    document.getElementById('abandonoModalFolio').textContent = `#${folioAbandonoActivo}`;
+    document.getElementById('abandonoModalEquipo').textContent = orden.equipo || 'Equipo';
+    document.getElementById('abandonoModalCliente').textContent = orden.cliente_nombre || 'Cliente';
+    document.getElementById('notasAbandonoModal').value = '';
+
+    document.getElementById('modalAbandonoCaja').style.display = 'flex';
+};
+
+window.cerrarModalAbandono = function() {
+    const modal = document.getElementById('modalAbandonoCaja');
+    if (modal) modal.style.display = 'none';
+};
+
+function inicializarModalAbandono() {
+    const modal = document.getElementById('modalAbandonoCaja');
+    const btnConfirmar = document.getElementById('btnConfirmarAbandono');
+
+    modal?.addEventListener('click', (e) => {
+        if (e.target === modal) cerrarModalAbandono();
+    });
+
+    btnConfirmar?.addEventListener('click', async () => {
+        const nota = document.getElementById('notasAbandonoModal').value.trim();
+        if (!nota) {
+            mostrarToastRecepcion('Falta nota', 'Indica la evidencia de notificación y ubicación de resguardo.');
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from('ordenes')
+            .update({ estatus: 'Abandonado' })
+            .eq('folio', folioAbandonoActivo);
+
+        if (error) {
+            mostrarToastRecepcion('Error', error.message);
+            return;
+        }
+
+        const recepcionista = localStorage.getItem('userName') || 'Recepción';
+        await supabaseClient
+            .from('historial_orden')
+            .insert([{
+                folio: folioAbandonoActivo,
+                usuario: recepcionista,
+                accion: 'Equipo Declarado en Abandono',
+                detalle: nota
+            }]);
+
+        cerrarModalAbandono();
+        mostrarToastRecepcion(`Folio #${folioAbandonoActivo} en Abandono`, 'Trasladado a almacén de resguardo con bitácora registrada.');
+        await cargarTecnicosYAgenda();
+        await cargarEquiposListos();
+    });
+}
+
 // 3. Procesar el cobro y entrega de un equipo
 async function cobrarYEntregar(folio) {
-    if (!confirm(`¿Confirmar cobro y entrega del folio #${folio}?`)) return;
+    const ordenActual = listaOrdenesRecep.find(o => String(o.folio) === String(folio));
+    const costoTotal = ordenActual ? (Number(ordenActual.costo) || 0) : 0;
+    const anticipoPrev = ordenActual ? (Number(ordenActual.anticipo) || 0) : 0;
+    const saldoPendiente = Math.max(0, costoTotal - anticipoPrev);
+
+    if (!confirm(`¿Confirmar cobro del saldo restante ($${saldoPendiente.toFixed(2)}) y entrega del folio #${folio}?`)) return;
 
     try {
         const { error } = await supabaseClient
             .from('ordenes')
-            .update({ estatus: 'Entregado' })
+            .update({
+                estatus: 'Entregado',
+                anticipo: Math.max(costoTotal, anticipoPrev)
+            })
             .eq('folio', folio);
 
         if (!error) {
-            alert(`¡Equipo con folio #${folio} marcado como Entregado!`);
+            const recepcionista = localStorage.getItem('userName') || 'Recepción';
+            await supabaseClient
+                .from('historial_orden')
+                .insert([{
+                    folio: String(folio),
+                    usuario: recepcionista,
+                    accion: 'Orden Entregada y Liquidada',
+                    detalle: `Cobro final: $${saldoPendiente.toFixed(2)} • Total liquidado: $${costoTotal.toFixed(2)}`
+                }]);
+
+            mostrarToastRecepcion(`¡Folio #${folio} entregado!`, `Saldo liquidado: $${saldoPendiente.toFixed(2)}`);
             await cargarEquiposListos();
-            await cargarTecnicosYAgenda(); // Libera la carga del técnico en el calendario
+            await cargarTecnicosYAgenda();
         } else {
-            alert('Error al actualizar el estado de la orden: ' + error.message);
+            mostrarToastRecepcion('Error al entregar', error.message);
         }
     } catch (err) {
         console.error('Error al entregar equipo:', err);
@@ -274,29 +750,40 @@ function inicializarFormulario() {
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
+        const hoyLocal = formatearFechaLocalISORecep(new Date());
         const tecnicoSeleccionado = document.getElementById('tecnico-asignado').value;
-        const fechaCita = document.getElementById('fecha-cita')?.value || new Date().toISOString().split('T')[0];
+        const fechaCita = document.getElementById('fecha-cita')?.value || hoyLocal;
         const horaCita = document.getElementById('hora-cita')?.value || '09:00';
+        const metodoPago = document.getElementById('metodo-pago')?.value || 'Efectivo';
 
-        // Validar si el técnico ya tiene cita ocupada ese día y hora
         if (tecnicoSeleccionado) {
-            const hayChoque = listaOrdenesRecep.some(o =>
-                o.tecnico &&
-                o.tecnico.toLowerCase().includes(tecnicoSeleccionado.toLowerCase()) &&
-                (o.fecha_cita || o.fecha) === fechaCita &&
-                o.hora_cita && o.hora_cita.startsWith(horaCita) &&
-                (o.estatus || '').toLowerCase() !== 'entregado'
-            );
+            const citaMin = horaAMinutosRecep(horaCita);
+
+            const hayChoque = listaOrdenesRecep.some(o => {
+                const mismoTec = o.tecnico && o.tecnico.toLowerCase().includes(tecnicoSeleccionado.toLowerCase());
+                const mismaFecha = (o.fecha_cita || o.fecha) === fechaCita;
+                const estLower = (o.estatus || '').toLowerCase();
+                const activa = estLower !== 'entregado' && estLower !== 'abandonado';
+                if (!mismoTec || !mismaFecha || !activa || !o.hora_cita) return false;
+
+                const iniMin = horaAMinutosRecep(o.hora_cita);
+                const finMin = o.hora_fin ? horaAMinutosRecep(o.hora_fin) : (iniMin + 60);
+
+                return citaMin >= iniMin && citaMin < finMin;
+            });
 
             if (hayChoque) {
                 const confirmarChoque = confirm(
-                    `⚠️ ${tecnicoSeleccionado} ya tiene un equipo programado el ${fechaCita} a las ${horaCita}.\n¿Deseas asignarlo de todas formas?`
+                    `⚠️ ${tecnicoSeleccionado} ya tiene un equipo programado el ${fechaCita} en el bloque de las ${horaCita}.\n¿Deseas asignarlo de todas formas?`
                 );
                 if (!confirmarChoque) return;
             }
         }
 
         const nuevoFolio = String(Math.floor(100000 + Math.random() * 900000));
+        const costoVal = parseFloat(document.getElementById('costo-estimado').value) || 0;
+        const anticipoVal = parseFloat(document.getElementById('anticipo').value) || 0;
+        const restanteVal = Math.max(0, costoVal - anticipoVal);
 
         const nuevaOrden = {
             folio: nuevoFolio,
@@ -309,14 +796,15 @@ function inicializarFormulario() {
             password_patron: document.getElementById('equipo-pass').value.trim(),
             falla: document.getElementById('falla-reportada').value.trim(),
             diagnostico: document.getElementById('observaciones').value.trim(),
-            costo: parseFloat(document.getElementById('costo-estimado').value) || 0,
-            anticipo: parseFloat(document.getElementById('anticipo').value) || 0,
+            costo: costoVal,
+            anticipo: anticipoVal,
+            metodo_pago: metodoPago,
             tecnico: tecnicoSeleccionado,
             fecha_cita: fechaCita,
             hora_cita: horaCita,
             estatus: 'Recibido',
             etapa_index: 0,
-            fecha: new Date().toISOString().split('T')[0]
+            fecha: hoyLocal
         };
 
         try {
@@ -326,7 +814,16 @@ function inicializarFormulario() {
 
             if (error) throw error;
 
-            // Mostrar modal de ticket
+            const recepcionista = localStorage.getItem('userName') || 'Recepción';
+            await supabaseClient
+                .from('historial_orden')
+                .insert([{
+                    folio: nuevoFolio,
+                    usuario: recepcionista,
+                    accion: 'Orden Recepcionada',
+                    detalle: `${nuevaOrden.tipo_dispositivo} ${nuevaOrden.equipo} • Total: $${costoVal.toFixed(2)} • Anticipo: $${anticipoVal.toFixed(2)} • Resta: $${restanteVal.toFixed(2)} (${metodoPago})`
+                }]);
+
             document.getElementById('ticketFolio').innerText = `#${nuevoFolio}`;
             document.getElementById('ticketFecha').innerText = new Date().toLocaleDateString();
             document.getElementById('ticketCliente').innerText = nuevaOrden.cliente_nombre;
@@ -337,20 +834,136 @@ function inicializarFormulario() {
             const elTicketCita = document.getElementById('ticketCita');
             if (elTicketCita) elTicketCita.innerText = `${fechaCita} ${horaCita}`;
             
-            document.getElementById('ticketCosto').innerText = nuevaOrden.costo.toFixed(2);
-            document.getElementById('ticketAnticipo').innerText = nuevaOrden.anticipo.toFixed(2);
+            document.getElementById('ticketCosto').innerText = costoVal.toFixed(2);
+            document.getElementById('ticketAnticipo').innerText = anticipoVal.toFixed(2);
+            const elTicketRestante = document.getElementById('ticketRestante');
+            if (elTicketRestante) elTicketRestante.innerText = restanteVal.toFixed(2);
 
             document.getElementById('modalTicket').style.display = 'flex';
             form.reset();
 
-            // Restaurar fecha de hoy en el formulario y refrescar calendario
-            const hoy = new Date().toISOString().split('T')[0];
-            if (document.getElementById('fecha-cita')) document.getElementById('fecha-cita').value = hoy;
+            const hoyRestaurado = formatearFechaLocalISORecep(new Date());
+            if (document.getElementById('fecha-cita')) document.getElementById('fecha-cita').value = hoyRestaurado;
             await cargarTecnicosYAgenda();
 
         } catch (err) {
             console.error('Error al registrar la recepción:', err.message || err);
-            alert('Ocurrió un error al guardar la orden: ' + (err.message || 'Verifica los datos.'));
+            mostrarToastRecepcion('Error al registrar', err.message || 'Verifica los datos.');
         }
     });
+}
+
+// =========================================================
+// 5. ARQUEO Y CORTE DE CAJA DESDE RECEPCIÓN
+// =========================================================
+function inicializarCorteCajaRecepcion() {
+    const formCorte = document.getElementById('formCorteRecepcion');
+    if (!formCorte) return;
+
+    formCorte.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const montoContado = parseFloat(document.getElementById('rec-monto-efectivo').value) || 0;
+        const turno = document.getElementById('rec-turno').value;
+        const observaciones = document.getElementById('rec-observaciones-corte').value.trim();
+        const recepcionista = localStorage.getItem('userName') || 'Recepción';
+
+        if (!confirm(`¿Confirmar cierre de caja por $${montoContado.toFixed(2)} MXN (${turno})?`)) {
+            return;
+        }
+
+        let efectivoEsperado = 0;
+        let cobrosDigitales = 0;
+
+        try {
+            const { data: ordenes } = await supabaseClient.from('ordenes').select('*');
+            (ordenes || []).forEach(o => {
+                const est = (o.estatus || '').toLowerCase();
+                const fin = est === 'entregado' || est === 'listo para entrega' || est === 'listo' || Number(o.etapa_index) === 5;
+                const ant = Number(o.anticipo) || 0;
+                const cos = Number(o.costo) || 0;
+                const cobrado = fin ? Math.max(cos, ant) : ant;
+                const metodo = (o.metodo_pago || '').toLowerCase();
+
+                if (cobrado > 0) {
+                    if (metodo.includes('tarjeta') || metodo.includes('transfer') || metodo.includes('digital')) {
+                        cobrosDigitales += cobrado;
+                    } else if (metodo.includes('efectivo')) {
+                        efectivoEsperado += cobrado;
+                    } else {
+                        if (fin && cos > ant) {
+                            efectivoEsperado += ant;
+                            cobrosDigitales += (cos - ant);
+                        } else {
+                            efectivoEsperado += cobrado;
+                        }
+                    }
+                }
+            });
+        } catch (_) {}
+
+        const diferencia = montoContado - efectivoEsperado;
+        const registroCorte = {
+            fecha: new Date().toISOString(),
+            responsable: `${recepcionista} (${turno})`,
+            efectivo_esperado: efectivoEsperado,
+            efectivo_contado: montoContado,
+            diferencia: diferencia,
+            cobros_digitales: cobrosDigitales,
+            total_dia: efectivoEsperado + cobrosDigitales,
+            observaciones: observaciones || 'Sin observaciones'
+        };
+
+        try {
+            await supabaseClient.from('cortes_caja').insert([registroCorte]);
+        } catch (_) {}
+
+        const historialLocal = JSON.parse(localStorage.getItem('repairflow_cortes_caja') || '[]');
+        historialLocal.unshift(registroCorte);
+        localStorage.setItem('repairflow_cortes_caja', JSON.stringify(historialLocal));
+
+        mostrarToastRecepcion('¡Corte enviado a Administración!', `Efectivo reportado: $${montoContado.toFixed(2)} MXN`);
+        formCorte.reset();
+        await cargarHistorialCortesRecepcion();
+    });
+}
+
+async function cargarHistorialCortesRecepcion() {
+    const tbody = document.getElementById('tablaCortesRecepcion');
+    if (!tbody) return;
+
+    let registros = [];
+    try {
+        const { data, error } = await supabaseClient
+            .from('cortes_caja')
+            .select('*')
+            .order('fecha', { ascending: false })
+            .limit(15);
+        if (!error && data && data.length > 0) registros = data;
+    } catch (_) {}
+
+    if (registros.length === 0) {
+        registros = JSON.parse(localStorage.getItem('repairflow_cortes_caja') || '[]');
+    }
+
+    if (registros.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" style="text-align: center; color: #94a3b8; padding: 18px;">
+                    Aún no se han realizado cortes de caja en esta sesión.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = registros.map(c => `
+        <tr>
+            <td style="font-family: 'JetBrains Mono', monospace;">${new Date(c.fecha).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}</td>
+            <td style="font-weight: 600; color: #0f172a;">${c.responsable || 'Recepción'}</td>
+            <td style="font-family: 'JetBrains Mono', monospace;"><strong>$${(Number(c.efectivo_contado) || 0).toFixed(2)}</strong></td>
+            <td>${c.observaciones || 'Sin observaciones'}</td>
+            <td><span class="badge-success"><i class="fa-solid fa-check"></i> Enviado a Admin</span></td>
+        </tr>
+    `).join('');
 }

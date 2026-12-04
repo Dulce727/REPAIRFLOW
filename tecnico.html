@@ -4,35 +4,54 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RepairFlow - Panel del Técnico</title>
-  <link rel="stylesheet" href="styles.css">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/jpeg" href="logo-digitalprocesses.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
+    :root {
+      --tec-primary: #2563eb;
+      --tec-primary-hover: #1d4ed8;
+      --tec-primary-soft: #eff6ff;
+      --tec-primary-border: #bfdbfe;
+      --tec-accent: #0284c7;
+      --bg-main: #f1f5f9;
+      --text-dark: #0f172a;
+      --text-muted: #475569;
+      --border-light: #e2e8f0;
+    }
+
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      font-family: 'Poppins', sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     body {
-      background: #f4f7f9;
-      color: #1c2d37;
+      background: var(--bg-main);
+      color: var(--text-dark);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      font-size: 13px;
     }
 
-    /* BARRA SUPERIOR A TODO LO ANCHO */
+    /* BARRA SUPERIOR CON ACENTO AZUL TÉCNICO */
     header {
       width: 100%;
       background: #ffffff;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 10px 32px;
+      border-top: 3px solid var(--tec-primary);
+      border-bottom: 1px solid var(--border-light);
+      padding: 8px 20px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      position: sticky;
+      top: 0;
+      z-index: 40;
     }
 
     .logo-container {
@@ -42,60 +61,63 @@
     }
 
     .logo-container img {
-      height: 36px;
+      height: 32px;
       display: block;
     }
 
     .user-info {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 10px;
     }
 
     .user-badge {
-      font-size: 0.82rem;
-      color: #334155;
-      font-weight: 600;
+      font-size: 0.78rem;
+      color: #1e293b;
+      font-weight: 700;
       display: flex;
       align-items: center;
       gap: 6px;
     }
 
     .role-badge {
-      background: rgba(24, 129, 143, 0.1);
-      color: #18818f;
-      padding: 5px 12px;
-      border-radius: 20px;
-      font-size: 0.78rem;
-      font-weight: 600;
+      background: var(--tec-primary-soft);
+      color: var(--tec-primary);
+      border: 1px solid var(--tec-primary-border);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
     }
 
     .btn-logout {
-      background: #fee2e2;
+      background: #fef2f2;
       color: #dc2626;
-      padding: 6px 14px;
-      border-radius: 6px;
+      border: 1px solid #fecaca;
+      padding: 5px 12px;
+      border-radius: 7px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       transition: all 0.2s ease;
     }
 
     .btn-logout:hover {
-      background: #ef4444;
+      background: #dc2626;
       color: #ffffff;
     }
 
-    /* CONTENEDOR PRINCIPAL FLUIDO */
+    /* CONTENEDOR PRINCIPAL FLUIDO AL 100% */
     .hero-container {
       width: 100%;
-      padding: 24px 32px;
+      max-width: 100%;
+      padding: 14px 18px 20px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 14px;
       flex: 1;
     }
 
@@ -103,62 +125,70 @@
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
+      gap: 14px;
     }
 
     .stat-card {
       background: #ffffff;
-      padding: 15px 20px;
-      border-radius: 10px;
-      border: 1px solid #e2e8f0;
+      padding: 12px 16px;
+      border-radius: 11px;
+      border: 1px solid var(--border-light);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.02);
     }
 
     .stat-info h4 {
-      font-size: 0.78rem;
+      font-size: 0.71rem;
       color: #64748b;
-      font-weight: 500;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
     }
 
     .stat-info span {
-      font-size: 1.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.35rem;
       font-weight: 700;
-      color: #0f172a;
+      color: var(--text-dark);
+      display: block;
+      margin-top: 2px;
     }
 
     .stat-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 8px;
-      background: rgba(24, 129, 143, 0.1);
-      color: #18818f;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--tec-primary-soft);
+      color: var(--tec-primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.1rem;
+      font-size: 0.95rem;
     }
 
-    /* GRID DE TRABAJO LADO A LADO */
+    /* GRID DE TRABAJO AJUSTADO PARA MOSTRAR TODAS LAS COLUMNAS */
     .workspace-grid {
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 20px;
-      align-items: start;
+      grid-template-columns: 1.62fr 0.85fr;
+      gap: 12px;
+      align-items: stretch;
+      flex: 1;
     }
 
-    /* TARJETA PRINCIPAL CON TABLA */
+    /* TARJETAS */
     .card {
       background: #ffffff;
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
-      border: 1px solid #e2e8f0;
+      padding: 14px 15px;
+      border-radius: 11px;
+      box-shadow: 0 3px 12px rgba(15, 23, 42, 0.035);
+      border: 1px solid var(--border-light);
       position: relative;
       overflow: hidden;
       min-width: 0;
+      display: flex;
+      flex-direction: column;
     }
 
     .card::before {
@@ -167,8 +197,8 @@
       top: 0;
       left: 0;
       width: 100%;
-      height: 4px;
-      background: #18818f;
+      height: 3px;
+      background: linear-gradient(90deg, var(--tec-primary), var(--tec-accent));
     }
 
     .card-header {
@@ -176,170 +206,239 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
+      gap: 8px;
+      margin-bottom: 11px;
     }
 
     .card-header h2 {
-      font-size: 1.08rem;
-      color: #0f172a;
-      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text-dark);
+      font-weight: 800;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      letter-spacing: -0.01em;
     }
 
-    /* TABLA PROFESIONAL */
+    /* TABLA DE ÓRDENES SIN RECORTES */
     .table-container {
+      width: 100%;
       overflow-x: auto;
       border-radius: 8px;
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-light);
+      flex: 1;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.78rem;
+      font-size: 0.71rem;
       background: #ffffff;
     }
 
     th {
-      background-color: #f1f5f9;
+      background-color: #f8fafc;
       color: #475569;
       text-align: left;
-      padding: 9px 10px;
-      font-weight: 600;
-      border-bottom: 1px solid #e2e8f0;
+      padding: 7px 5px;
+      font-weight: 700;
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
     }
 
     td {
-      padding: 10px;
+      padding: 7px 5px;
       border-bottom: 1px solid #f1f5f9;
       color: #334155;
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background-color: #fafcff;
     }
 
     tr:last-child td {
       border-bottom: none;
     }
 
+    .folio-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.68rem;
+      color: var(--tec-primary);
+      background: var(--tec-primary-soft);
+      padding: 2px 5px;
+      border-radius: 5px;
+      display: inline-block;
+    }
+
+    /* Columna Falla compactada para liberar espacio horizontal */
+    .falla-cell {
+      min-width: 115px;
+      max-width: 155px;
+      font-size: 0.68rem;
+      line-height: 1.26;
+      color: #475569;
+      white-space: normal;
+    }
+
     .input-note {
       width: 100%;
-      min-width: 130px;
-      padding: 6px 9px;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 6px;
+      min-width: 85px;
+      max-width: 105px;
+      padding: 4px 5px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
       outline: none;
-      font-size: 0.78rem;
+      font-size: 0.69rem;
       background: #f8fafc;
-      transition: all 0.2s ease;
+      transition: all 0.18s ease;
     }
 
     .input-note:focus {
-      border-color: #18818f;
+      border-color: var(--tec-primary);
       background: #ffffff;
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.12);
     }
 
     .select-status {
-      padding: 6px 8px;
-      border: 1.5px solid #e2e8f0;
-      border-radius: 6px;
+      padding: 4px 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
       outline: none;
-      font-size: 0.78rem;
+      font-size: 0.68rem;
+      max-width: 114px;
       background: #f8fafc;
       color: #1e293b;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
     }
 
     .select-status:focus {
-      border-color: #18818f;
+      border-color: var(--tec-primary);
+      background: #ffffff;
+    }
+
+    .mono-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.66rem;
     }
 
     .btn-save {
-      background: #18818f;
+      background: var(--tec-primary);
       color: #ffffff;
       border: none;
-      padding: 7px 12px;
-      border-radius: 6px;
+      padding: 5px 8px;
+      border-radius: 5px;
       font-weight: 600;
       cursor: pointer;
-      font-size: 0.76rem;
+      font-size: 0.69rem;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      transition: background 0.2s ease;
-      box-shadow: 0 2px 6px rgba(24, 129, 143, 0.2);
+      gap: 4px;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
     }
 
     .btn-save:hover {
-      background: #125761;
+      background: var(--tec-primary-hover);
+      transform: translateY(-1px);
     }
 
     .btn-nav-week {
       background: #f8fafc;
       color: #334155;
       border: 1px solid #cbd5e1;
-      padding: 5px 10px;
-      border-radius: 6px;
-      font-size: 0.74rem;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 0.69rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       transition: all 0.15s ease;
     }
 
     .btn-nav-week:hover {
-      background: #e2e8f0;
+      background: var(--tec-primary-soft);
+      border-color: var(--tec-primary-border);
+      color: var(--tec-primary);
     }
 
-    /* ESTILOS DEL CALENDARIO SEMANAL */
+    /* ESTILOS DEL CALENDARIO SEMANAL SIN DESBORDAMIENTO */
     .agenda-summary-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .agenda-pill {
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-light);
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
+    }
+
+    .agenda-pill strong {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .agenda-table {
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    .agenda-table th:first-child,
+    .agenda-table td:first-child {
+      width: 44px;
     }
 
     .agenda-table th,
     .agenda-table td {
       text-align: center;
-      border: 1px solid #e2e8f0;
-      padding: 6px 4px;
-      font-size: 0.73rem;
+      border: 1px solid var(--border-light);
+      padding: 4px 2px;
+      font-size: 0.65rem;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .agenda-table th {
+      white-space: normal;
+      line-height: 1.2;
+      font-size: 0.59rem;
+      padding: 6px 2px;
     }
 
     /* PIE DE PÁGINA */
     footer {
       width: 100%;
       background: #ffffff;
-      border-top: 1px solid #e2e8f0;
-      padding: 12px 32px;
+      border-top: 1px solid var(--border-light);
+      padding: 9px 20px;
       text-align: center;
-      font-size: 0.78rem;
+      font-size: 0.71rem;
       color: #64748b;
       margin-top: auto;
     }
 
-    @media (max-width: 1150px) {
+    @media (max-width: 1180px) {
       .workspace-grid {
         grid-template-columns: 1fr;
       }
     }
 
-    @media (max-width: 850px) {
+    @media (max-width: 768px) {
       .hero-container {
-        padding: 18px;
+        padding: 12px;
       }
       .stats-grid,
       .agenda-summary-grid {
@@ -354,11 +453,11 @@
   <header>
     <div class="logo-container">
       <img src="logo-repairflow.png" alt="RepairFlow Logo">
-      <span style="font-size: 0.78rem; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
+      <span style="font-size: 0.74rem; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
     </div>
     <div class="user-info">
       <div class="user-badge">
-        <i class="fa-solid fa-user-gear" style="color: #18818f;"></i> 
+        <i class="fa-solid fa-user-gear" style="color: #2563eb;"></i> 
         <span id="userNameDisplay">Cargando usuario...</span>
       </div>
       <span class="role-badge" id="userRoleBadge">Técnico / Taller</span>
@@ -385,14 +484,14 @@
           <h4>En Diagnóstico</h4>
           <span id="numEnDiagnostico">0</span>
         </div>
-        <div class="stat-icon" style="background: rgba(234, 179, 8, 0.1); color: #ca8a04;"><i class="fa-solid fa-magnifying-glass"></i></div>
+        <div class="stat-icon" style="background: #fefce8; color: #ca8a04;"><i class="fa-solid fa-magnifying-glass"></i></div>
       </div>
       <div class="stat-card">
         <div class="stat-info">
           <h4>Pruebas de Calidad</h4>
           <span id="numPruebasCalidad">0</span>
         </div>
-        <div class="stat-icon" style="background: rgba(34, 197, 94, 0.1); color: #16a34a;"><i class="fa-solid fa-circle-check"></i></div>
+        <div class="stat-icon" style="background: #f0fdf4; color: #16a34a;"><i class="fa-solid fa-circle-check"></i></div>
       </div>
     </div>
 
@@ -402,7 +501,7 @@
       <!-- COLUMNA IZQUIERDA: TABLA DE ÓRDENES DE TRABAJO -->
       <section class="card">
         <div class="card-header">
-          <h2><i class="fa-solid fa-wrench" style="color: #18818f;"></i> Órdenes de Trabajo Asignadas</h2>
+          <h2><i class="fa-solid fa-wrench" style="color: #2563eb;"></i> Órdenes de Trabajo Asignadas</h2>
         </div>
 
         <div class="table-container">
@@ -411,8 +510,9 @@
               <tr>
                 <th>Folio</th>
                 <th>Equipo</th>
-                <th>Falla Reportada</th>
-                <th>Diagnóstico / Notas</th>
+                <th>Falla</th>
+                <th>Horario Trabajo</th>
+                <th>Diagnóstico</th>
                 <th>Estado</th>
                 <th style="text-align: center;">Acción</th>
               </tr>
@@ -427,16 +527,16 @@
       <section class="card">
         <div class="card-header">
           <div>
-            <h2><i class="fa-solid fa-calendar-week" style="color: #18818f;"></i> Mi Calendario de Trabajo</h2>
-            <p style="font-size: 0.74rem; color: #64748b; margin-top: 2px;">
+            <h2><i class="fa-solid fa-calendar-week" style="color: #2563eb;"></i> Mi Calendario de Trabajo</h2>
+            <p style="font-size: 0.69rem; color: #64748b; margin-top: 1px;">
               Horarios agendados y bloques disponibles.
             </p>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div style="display: flex; align-items: center; gap: 4px;">
             <button type="button" id="btnSemanaAnteriorTec" class="btn-nav-week" title="Semana anterior">
               <i class="fa-solid fa-chevron-left"></i> Ant.
             </button>
-            <span id="rangoSemanaTecnico" style="font-size: 0.75rem; font-weight: 600; color: #0f172a; text-align: center;">
+            <span id="rangoSemanaTecnico" style="font-size: 0.7rem; font-weight: 700; color: #0f172a; text-align: center;">
               Semana actual
             </span>
             <button type="button" id="btnSemanaSiguienteTec" class="btn-nav-week" title="Semana siguiente">
@@ -448,16 +548,16 @@
         <!-- Indicadores rápidos de la semana -->
         <div class="agenda-summary-grid">
           <div class="agenda-pill" style="background: #f0fdf4; border-color: #bbf7d0;">
-            <span style="font-size: 0.7rem; font-weight: 600; color: #166534;">Bloques Libres</span>
-            <strong id="tecEspaciosLibres" style="font-size: 1rem; color: #15803d;">0</strong>
+            <span style="font-size: 0.65rem; font-weight: 700; color: #166534;">Bloques Libres</span>
+            <strong id="tecEspaciosLibres" style="font-size: 0.92rem; color: #15803d;">0</strong>
           </div>
-          <div class="agenda-pill" style="background: #fef2f2; border-color: #fecaca;">
-            <span style="font-size: 0.7rem; font-weight: 600; color: #991b1b;">Ocupados</span>
-            <strong id="tecCitasOcupadas" style="font-size: 1rem; color: #b91c1c;">0</strong>
+          <div class="agenda-pill" style="background: #eff6ff; border-color: #bfdbfe;">
+            <span style="font-size: 0.65rem; font-weight: 700; color: #1e40af;">Ocupados</span>
+            <strong id="tecCitasOcupadas" style="font-size: 0.92rem; color: #2563eb;">0</strong>
           </div>
           <div class="agenda-pill" style="background: #f8fafc; border-color: #cbd5e1;">
-            <span style="font-size: 0.7rem; font-weight: 600; color: #334155;">Días Libres</span>
-            <strong id="tecDiasLibres" style="font-size: 1rem; color: #0f172a;">0</strong>
+            <span style="font-size: 0.65rem; font-weight: 700; color: #334155;">Días Libres</span>
+            <strong id="tecDiasLibres" style="font-size: 0.92rem; color: #0f172a;">0</strong>
           </div>
         </div>
 
@@ -465,7 +565,7 @@
           <table class="agenda-table">
             <thead>
               <tr id="encabezadoSemanaTecnico">
-                <th style="width: 65px;">Hora</th>
+                <th>Hora</th>
               </tr>
             </thead>
             <tbody id="cuerpoSemanaTecnico">

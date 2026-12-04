@@ -9,7 +9,240 @@
     <link rel="icon" type="image/jpeg" href="logo-digitalprocesses.jpeg">
     
     <link rel="stylesheet" href="dashboard-styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Librerías para Gráficas Profesionales y Exportación Excel Estilizada (.xlsx) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+
+    <style>
+        /* Estilos de pantalla para el Reporte Ejecutivo */
+        .report-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .report-kpi {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #1e40af;
+            border-radius: 9px;
+            padding: 12px 14px;
+        }
+        .report-kpi span {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #475569;
+            text-transform: uppercase;
+        }
+        .report-kpi strong {
+            display: block;
+            font-size: 1.25rem;
+            color: #0f172a;
+            margin-top: 4px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .report-charts-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .chart-box {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .chart-box h4 {
+            font-size: 0.84rem;
+            color: #0f172a;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .chart-box h4 i {
+            color: #1e40af;
+        }
+        .btn-excel {
+            background-color: #15803d;
+            color: #ffffff;
+            border: 1px solid #15803d;
+            padding: 8px 15px;
+            border-radius: 7px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25);
+            transition: all 0.18s ease;
+        }
+        .btn-excel:hover {
+            background-color: #166534;
+            border-color: #166534;
+            transform: translateY(-1px);
+        }
+        .narrativa-ejecutiva-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            font-size: 0.84rem;
+            line-height: 1.55;
+            color: #1e293b;
+        }
+        .solo-impresion {
+            display: none;
+        }
+
+        @media (max-width: 900px) {
+            .report-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .report-charts-grid { grid-template-columns: 1fr; }
+        }
+
+        /* =========================================================
+           FORMATO DE IMPRESIÓN / PDF EN BLANCO Y NEGRO EJECUTIVO
+           ========================================================= */
+        @media print {
+            @page {
+                size: letter portrait;
+                margin: 16mm 14mm;
+            }
+            html, body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .topbar, .sidebar, .content-area, .no-print,
+            #modalRefaccion, #modalGestionarOrden, #modalCambiarTecnico {
+                display: none !important;
+            }
+            #modalReporteEjecutivo {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            #modalReporteEjecutivo .modal-box {
+                position: static !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                max-height: none !important;
+                overflow: visible !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                background: #ffffff !important;
+            }
+            /* Convertir todo a escala estricta Blanco y Negro */
+            #modalReporteEjecutivo * {
+                color: #000000 !important;
+                background-color: transparent !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+            .solo-impresion {
+                display: block !important;
+            }
+            .print-doc-header {
+                border-bottom: 2.5px solid #000000 !important;
+                padding-bottom: 10px !important;
+                margin-bottom: 14px !important;
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: flex-end !important;
+            }
+            .report-kpi-grid {
+                grid-template-columns: repeat(4, 1fr) !important;
+                gap: 8px !important;
+                margin-bottom: 14px !important;
+            }
+            .report-kpi {
+                border: 1.5px solid #000000 !important;
+                border-left: 4px solid #000000 !important;
+                border-radius: 0 !important;
+                padding: 8px 10px !important;
+            }
+            .narrativa-ejecutiva-box {
+                border: 1px solid #000000 !important;
+                border-radius: 0 !important;
+                padding: 10px 12px !important;
+                font-size: 9.5pt !important;
+                text-align: justify !important;
+                page-break-inside: avoid;
+            }
+            /* Ocultar gráficas en canvas para que el PDF sea texto limpio, formal y sin recortes */
+            .report-charts-grid {
+                display: none !important;
+            }
+            .table-responsive {
+                max-height: none !important;
+                overflow: visible !important;
+            }
+            table.orders-table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 8.5pt !important;
+                margin-bottom: 12px !important;
+                page-break-inside: auto;
+            }
+            table.orders-table tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+            table.orders-table th {
+                border-top: 1.5px solid #000000 !important;
+                border-bottom: 1.5px solid #000000 !important;
+                font-weight: 800 !important;
+                padding: 6px 5px !important;
+                text-transform: uppercase !important;
+            }
+            table.orders-table td {
+                border-bottom: 0.75px solid #444444 !important;
+                padding: 5px !important;
+            }
+            .status, .badge-tag, .folio-chip {
+                border: 1px solid #000000 !important;
+                border-radius: 2px !important;
+                padding: 1px 5px !important;
+                font-weight: 700 !important;
+            }
+            .print-grid-1col {
+                display: block !important;
+            }
+            .print-firmas {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 40px !important;
+                margin-top: 34px !important;
+                page-break-inside: avoid;
+            }
+            .print-firma-linea {
+                border-top: 1.2px solid #000000 !important;
+                padding-top: 5px !important;
+                text-align: center !important;
+                font-size: 8.5pt !important;
+            }
+        }
+    </style>
 </head>
 <body>
     <!-- Barra Superior -->
@@ -19,25 +252,24 @@
             <span class="nav-slogan">"El flujo perfecto para tus reparaciones"</span>
         </div>
         <div class="user-info">
-            <span class="user-badge" id="userNameDisplay">Cargando usuario...</span>
+            <span class="user-badge"><i class="fa-solid fa-shield-halved"></i> <span id="userNameDisplay">Cargando usuario...</span></span>
             <img src="logo-digitalprocesses.jpeg" alt="Digital Processes Logo" class="company-nav-logo">
-            <a href="index.html" class="btn-logout" id="btnLogout">Cerrar Sesión</a>
+            <a href="index.html" class="btn-logout" id="btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión</a>
         </div>
     </header>
 
     <div class="main-layout">
-        <!-- Menú Lateral / Barra de Navegación -->
+        <!-- Menú Horizontal Superior -->
         <aside class="sidebar">
             <nav class="sidebar-nav">
-                <a href="#" class="nav-item active" data-tab="tab-admin">Panel Admin General</a>
-                <a href="#" class="nav-item" data-tab="tab-inventario">Inventario de Refacciones</a>
-                <a href="#" class="nav-item" data-tab="tab-tecnicos">Control de Técnicos</a>
-                <a href="#" class="nav-item" data-tab="tab-finanzas">Finanzas y Corte de Caja</a>
-                <a href="#" class="nav-item" data-tab="tab-configuracion">Configuración del Taller</a>
+                <a href="#" class="nav-item active" data-tab="tab-admin"><i class="fa-solid fa-chart-pie"></i> Panel Admin General</a>
+                <a href="#" class="nav-item" data-tab="tab-inventario"><i class="fa-solid fa-boxes-stacked"></i> Inventario de Refacciones</a>
+                <a href="#" class="nav-item" data-tab="tab-tecnicos"><i class="fa-solid fa-users-gear"></i> Control de Técnicos</a>
+                <a href="#" class="nav-item" data-tab="tab-finanzas"><i class="fa-solid fa-cash-register"></i> Finanzas y Corte de Caja</a>
+                <a href="#" class="nav-item" data-tab="tab-configuracion"><i class="fa-solid fa-sliders"></i> Configuración del Taller</a>
             </nav>
             <div class="sidebar-footer">
-                <p>Desarrollado por</p>
-                <p><strong>Digital Processes S.A. de C.V.</strong></p>
+                <span>Desarrollado por <strong>Digital Processes S.A. de C.V.</strong></span>
             </div>
         </aside>
 
@@ -51,28 +283,44 @@
                         <h2>Panel de Control General</h2>
                         <p class="subtitle">Monitoreo global de operaciones, finanzas e inventario del laboratorio.</p>
                     </div>
+                    <div class="action-buttons">
+                        <button class="btn-excel" id="btnExportarExcelRapido"><i class="fa-solid fa-file-excel"></i> Descargar Excel General</button>
+                        <button class="btn-primary" id="btnAbrirReporteEjecutivo"><i class="fa-solid fa-chart-line"></i> Generar Reporte Ejecutivo</button>
+                    </div>
                 </div>
 
                 <!-- Métricas Financieras y Operativas -->
                 <div class="metrics-grid">
                     <div class="metric-card">
-                        <h3>Ingresos del Día</h3>
-                        <p class="metric-number" id="adminIngresosDia">$0.00</p>
+                        <div class="metric-top">
+                            <h3>Ingresos del Día</h3>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-dollar-sign"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="adminIngresosDia">$0.00</p>
                         <span class="metric-sub" id="adminReparacionesCobradas">0 reparaciones cobradas</span>
                     </div>
                     <div class="metric-card">
-                        <h3>Equipos en Taller</h3>
-                        <p class="metric-number" id="adminEquiposTaller">0</p>
+                        <div class="metric-top">
+                            <h3>Equipos en Taller</h3>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="adminEquiposTaller">0</p>
                         <span class="metric-sub">Celulares, Laptops y Tablets</span>
                     </div>
                     <div class="metric-card alert-card">
-                        <h3>Refacciones con Bajo Stock</h3>
-                        <p class="metric-number text-alert" id="adminBajoStock">0</p>
+                        <div class="metric-top">
+                            <h3>Refacciones Bajo Stock</h3>
+                            <span class="metric-icon icon-danger"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                        </div>
+                        <p class="metric-number text-alert mono-text" id="adminBajoStock">0</p>
                         <span class="metric-sub text-alert">Alertas de inventario</span>
                     </div>
                     <div class="metric-card">
-                        <h3>Efectividad del Taller</h3>
-                        <p class="metric-number" id="adminEfectividad">100%</p>
+                        <div class="metric-top">
+                            <h3>Efectividad del Taller</h3>
+                            <span class="metric-icon icon-success"><i class="fa-solid fa-circle-check"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="adminEfectividad">100%</p>
                         <span class="metric-sub">Entregas en tiempo acordado</span>
                     </div>
                 </div>
@@ -80,7 +328,9 @@
                 <!-- Sección de Módulos -->
                 <div class="admin-sections-grid">
                     <section class="table-section main-table">
-                        <h3>Órdenes Activas en Laboratorio</h3>
+                        <div class="section-header-inline">
+                            <h3><i class="fa-solid fa-clipboard-list"></i> Órdenes Activas en Laboratorio</h3>
+                        </div>
                         <div class="table-responsive">
                             <table class="orders-table">
                                 <thead>
@@ -101,7 +351,9 @@
                     </section>
 
                     <section class="table-section side-table">
-                        <h3>Stock Crítico de Refacciones</h3>
+                        <div class="section-header-inline">
+                            <h3><i class="fa-solid fa-box-open"></i> Stock Crítico de Refacciones</h3>
+                        </div>
                         <ul class="stock-list" id="listaStockCritico">
                         </ul>
                     </section>
@@ -116,35 +368,47 @@
                         <p class="subtitle">Gestión de repuestos, control de stock y proveedores del laboratorio.</p>
                     </div>
                     <div class="action-buttons">
-                        <button class="btn-primary" id="btnAbrirModalRefaccion">+ Nueva Refacción</button>
+                        <button class="btn-primary" id="btnAbrirModalRefaccion"><i class="fa-solid fa-plus"></i> Nueva Refacción</button>
                     </div>
                 </div>
 
                 <div class="metrics-grid">
                     <div class="metric-card">
-                        <h3>Total de Items</h3>
-                        <p class="metric-number" id="invTotalItems">0</p>
+                        <div class="metric-top">
+                            <h3>Total de Items</h3>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-microchip"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="invTotalItems">0</p>
                         <span class="metric-sub">Refacciones registradas</span>
                     </div>
                     <div class="metric-card">
-                        <h3>Valor del Stock</h3>
-                        <p class="metric-number" id="invValorStock">$0.00</p>
+                        <div class="metric-top">
+                            <h3>Valor del Stock</h3>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-sack-dollar"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="invValorStock">$0.00</p>
                         <span class="metric-sub">Costo total acumulado</span>
                     </div>
                     <div class="metric-card alert-card">
-                        <h3>Stock Bajo</h3>
-                        <p class="metric-number text-alert" id="invStockBajo">0</p>
+                        <div class="metric-top">
+                            <h3>Stock Bajo</h3>
+                            <span class="metric-icon icon-danger"><i class="fa-solid fa-arrow-trend-down"></i></span>
+                        </div>
+                        <p class="metric-number text-alert mono-text" id="invStockBajo">0</p>
                         <span class="metric-sub text-alert">Requieren reorden urgente</span>
                     </div>
                     <div class="metric-card">
-                        <h3>Proveedores</h3>
-                        <p class="metric-number" id="invTotalProveedores">0</p>
+                        <div class="metric-top">
+                            <h3>Proveedores</h3>
+                            <span class="metric-icon icon-success"><i class="fa-solid fa-truck-fast"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="invTotalProveedores">0</p>
                         <span class="metric-sub">Activos en sistema</span>
                     </div>
                 </div>
 
-                <div class="form-card" style="margin-bottom: 20px; padding: 18px;">
-                    <div class="form-grid tri-col" style="gap: 15px;">
+                <div class="form-card" style="margin-bottom: 18px; padding: 16px 20px;">
+                    <div class="form-grid tri-col" style="gap: 15px; margin-bottom: 0;">
                         <div class="form-group" style="margin-bottom: 0;">
                             <label for="buscar-refaccion">Buscar Refacción</label>
                             <input type="text" id="buscar-refaccion" placeholder="SKU, nombre o modelo...">
@@ -164,16 +428,31 @@
                             <label for="filtro-proveedor">Proveedor</label>
                             <select id="filtro-proveedor">
                                 <option value="">Todos los proveedores</option>
-                                <option value="FixParts">FixParts México</option>
-                                <option value="MovilTech">MovilTech Mayorista</option>
-                                <option value="ImportCell">ImportCell Directo</option>
+                                <optgroup label="Proveedores del Sistema">
+                                    <option value="FixParts">FixParts México</option>
+                                    <option value="MovilTech">MovilTech Mayorista</option>
+                                    <option value="ImportCell">ImportCell Directo</option>
+                                    <option value="TechSupply">TechSupply Guadalajara</option>
+                                    <option value="MicroSoldadura">MicroSoldadura Pro MX</option>
+                                    <option value="RefaccionesExpress">Refacciones Express Norte</option>
+                                    <option value="GlobalParts">GlobalParts LCD & Baterías</option>
+                                </optgroup>
+                                <optgroup label="Distribuidores Oficiales / Reales">
+                                    <option value="iFixit">iFixit (OEM & Herramienta)</option>
+                                    <option value="Mobo">Mobo Shop Mayorista</option>
+                                    <option value="CellParts">CompuCell / CellParts México</option>
+                                    <option value="Steren">Steren Electrónica</option>
+                                    <option value="MercadoLibre">Mercado Libre / Importación Directa</option>
+                                </optgroup>
                             </select>
                         </div>
                     </div>
                 </div>
 
                 <section class="table-section">
-                    <h3>Listado de Refacciones y Componentes</h3>
+                    <div class="section-header-inline">
+                        <h3><i class="fa-solid fa-list-ul"></i> Listado de Refacciones y Componentes</h3>
+                    </div>
                     <div class="table-responsive">
                         <table class="orders-table">
                             <thead>
@@ -204,40 +483,54 @@
                         <p class="subtitle">Asignación y seguimiento de órdenes por ingeniero.</p>
                     </div>
                     <div class="action-buttons">
-                        <button class="btn-secondary" id="btnReporteComisiones">Reporte de Comisiones</button>
-                        <button class="btn-primary" onclick="window.location.href='index.html'">+ Registrar Técnico</button>
+                        <button class="btn-secondary" id="btnReporteComisiones"><i class="fa-solid fa-file-invoice-dollar"></i> Reporte de Comisiones</button>
+                        <button class="btn-primary" onclick="window.location.href='index.html'"><i class="fa-solid fa-user-plus"></i> Registrar Técnico</button>
                     </div>
                 </div>
 
                 <div class="metrics-grid">
                     <div class="metric-card">
-                        <h3>Técnicos Activos</h3>
-                        <p class="metric-number" id="numTecnicosActivos">0</p>
+                        <div class="metric-top">
+                            <h3>Técnicos Activos</h3>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-user-check"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="numTecnicosActivos">0</p>
                         <span class="metric-sub">En turno de laboratorio</span>
                     </div>
                     <div class="metric-card">
-                        <h3>Órdenes Asignadas</h3>
-                        <p class="metric-number" id="numOrdenesAsignadas">0</p>
+                        <div class="metric-top">
+                            <h3>Órdenes Asignadas</h3>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-laptop-medical"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="numOrdenesAsignadas">0</p>
                         <span class="metric-sub">En proceso de reparación</span>
                     </div>
                     <div class="metric-card">
-                        <h3>Completadas Hoy</h3>
-                        <p class="metric-number" id="numCompletadasHoy">0</p>
+                        <div class="metric-top">
+                            <h3>Completadas Hoy</h3>
+                            <span class="metric-icon icon-success"><i class="fa-solid fa-check-double"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="numCompletadasHoy">0</p>
                         <span class="metric-sub">Reparaciones finalizadas</span>
                     </div>
                     <div class="metric-card">
-                        <h3>Eficiencia Global</h3>
-                        <p class="metric-number" id="numEficienciaGlobal">100%</p>
+                        <div class="metric-top">
+                            <h3>Eficiencia Global</h3>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-gauge-high"></i></span>
+                        </div>
+                        <p class="metric-number mono-text" id="numEficienciaGlobal">100%</p>
                         <span class="metric-sub">Aprobación en control de calidad</span>
                     </div>
                 </div>
 
-                <h3 style="font-size: 0.95rem; margin-bottom: 12px; color: var(--text-main);">Rendimiento e Indicadores por Ingeniero</h3>
+                <h3 class="subsection-heading"><i class="fa-solid fa-award"></i> Rendimiento e Indicadores por Ingeniero</h3>
                 <div class="tech-cards-grid" id="contenedorTecnicos">
                 </div>
 
                 <section class="table-section" style="margin-top: 20px;">
-                    <h3>Carga de Trabajo y Equipos Asignados</h3>
+                    <div class="section-header-inline">
+                        <h3><i class="fa-solid fa-tasks"></i> Carga de Trabajo y Equipos Asignados</h3>
+                    </div>
                     <div class="table-responsive">
                         <table class="orders-table">
                             <thead>
@@ -258,44 +551,74 @@
                 </section>
             </div>
 
-            <!-- Pestaña 4: Finanzas y Corte de Caja -->
+            <!-- Pestaña 4: Finanzas y Auditoría de Cortes de Caja -->
             <div id="tab-finanzas" class="tab-content">
                 <div class="content-header">
                     <div>
-                        <h2>Finanzas y Corte de Caja</h2>
-                        <p class="subtitle">Reportes de ingresos y facturación diaria.</p>
+                        <h2>Finanzas y Auditoría de Caja</h2>
+                        <p class="subtitle">Supervisión de ingresos en tiempo real e historial de cierres realizados por recepción.</p>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn-secondary" id="btnActualizarFinanzas"><i class="fa-solid fa-rotate"></i> Actualizar Saldos</button>
+                        <button class="btn-excel" id="btnExportarExcelFinanzas"><i class="fa-solid fa-file-excel"></i> Exportar Finanzas a Excel</button>
                     </div>
                 </div>
 
-                <div class="metrics-grid">
+                <div class="metrics-grid" style="grid-template-columns: repeat(3, 1fr);">
                     <div class="metric-card">
-                        <span class="metric-label">Efectivo en Caja</span>
-                        <h3 class="metric-value">$8,450.00 MXN</h3>
+                        <div class="metric-top">
+                            <span class="metric-label">Efectivo Esperado en Caja</span>
+                            <span class="metric-icon icon-success"><i class="fa-solid fa-money-bill-wave"></i></span>
+                        </div>
+                        <h3 class="metric-value mono-text" id="finanzasEfectivo">$0.00 MXN</h3>
+                        <span class="metric-sub" id="finanzasSubEfectivo">Anticipos y cobros en efectivo</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Cobros Digitales / Tarjeta</span>
-                        <h3 class="metric-value">$12,300.00 MXN</h3>
+                        <div class="metric-top">
+                            <span class="metric-label">Cobros Digitales / Tarjeta</span>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-credit-card"></i></span>
+                        </div>
+                        <h3 class="metric-value mono-text" id="finanzasDigital">$0.00 MXN</h3>
+                        <span class="metric-sub" id="finanzasSubDigital">Transferencias y terminal POS</span>
                     </div>
                     <div class="metric-card">
-                        <span class="metric-label">Ingreso Total del Día</span>
-                        <h3 class="metric-value highlight">$20,750.00 MXN</h3>
+                        <div class="metric-top">
+                            <span class="metric-label">Ingreso Total Acumulado</span>
+                            <span class="metric-icon icon-indigo"><i class="fa-solid fa-vault"></i></span>
+                        </div>
+                        <h3 class="metric-value highlight mono-text" id="finanzasTotal">$0.00 MXN</h3>
+                        <span class="metric-sub" id="finanzasSubTotal">0 órdenes registradas</span>
                     </div>
                 </div>
 
-                <div class="form-card" style="margin-top: 20px;">
-                    <h3>Realizar Arqueo / Corte de Caja</h3>
-                    <form class="corte-form" id="formCorteCaja" style="margin-top: 15px;">
-                        <div class="form-group">
-                            <label for="monto-efectivo">Monto Físico Contado (Efectivo):</label>
-                            <input type="number" id="monto-efectivo" placeholder="$0.00" step="0.01" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="observaciones-corte">Observaciones o Diferencias:</label>
-                            <textarea id="observaciones-corte" rows="3" placeholder="Anota cualquier descuadre o gasto menor registrado..."></textarea>
-                        </div>
-                        <button type="submit" class="btn-primary">Generar Cierre de Caja</button>
-                    </form>
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 11px 15px; border-radius: 9px; font-size: 0.8rem; margin-bottom: 18px; display: flex; align-items: center; gap: 10px;">
+                    <i class="fa-solid fa-circle-info" style="color: #1e40af; font-size: 1rem;"></i>
+                    <span><strong>Control Operativo:</strong> El arqueo y cierre de efectivo en mostrador se realiza directamente desde el módulo de <strong>Recepción</strong> al término de cada turno. Aquí se auditan los resultados y diferencias en tiempo real.</span>
                 </div>
+
+                <!-- Historial Dinámico de Cortes de Caja -->
+                <section class="table-section">
+                    <div class="section-header-inline">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> Historial de Cortes de Caja Realizados</h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha y Hora</th>
+                                    <th>Turno / Responsable</th>
+                                    <th>Efectivo Esperado</th>
+                                    <th>Efectivo Contado</th>
+                                    <th>Diferencia</th>
+                                    <th>Total Día</th>
+                                    <th>Observaciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaHistorialCortes">
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
             </div>
 
             <!-- Pestaña 5: Configuración del Taller -->
@@ -308,7 +631,7 @@
                 </div>
 
                 <div class="form-card">
-                    <h3>Datos de la Empresa / Taller</h3>
+                    <h3 class="card-heading-indigo"><i class="fa-solid fa-building"></i> Datos de la Empresa / Taller</h3>
                     <form class="config-form" id="formConfigTaller" style="margin-top: 15px;">
                         <div class="form-grid">
                             <div class="form-group">
@@ -328,7 +651,7 @@
                                 <input type="email" id="cfg-correo" value="contacto@repairflow.com" required>
                             </div>
                         </div>
-                        <button type="submit" class="btn-primary" style="margin-top: 15px;">Guardar Cambios</button>
+                        <button type="submit" class="btn-primary" style="margin-top: 10px;"><i class="fa-solid fa-floppy-disk"></i> Guardar Cambios</button>
                     </form>
                 </div>
             </div>
@@ -336,25 +659,242 @@
         </main>
     </div>
 
+    <!-- =========================================================
+         MODAL DE REPORTE EJECUTIVO GENERAL (VISTA PANTALLA + PDF B/N)
+         ========================================================= -->
+    <div id="modalReporteEjecutivo" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.65); align-items:center; justify-content:center; z-index:1100;">
+        <div class="modal-box" style="max-width:1050px; max-height:92vh; overflow-y:auto;">
+            
+            <!-- Encabezado Exclusivo para Documento Impreso / PDF en Blanco y Negro -->
+            <div class="solo-impresion print-doc-header">
+                <div>
+                    <div style="font-size: 8pt; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;">DIGITAL PROCESSES S.A. DE C.V. • SISTEMA REPAIRFLOW</div>
+                    <h1 style="margin: 3px 0; font-size: 16pt; font-weight: 800;">INFORME EJECUTIVO GENERAL DE OPERACIONES</h1>
+                    <div id="printEmpresaInfo" style="font-size: 8.5pt;">RepairFlow Taller Central • RFC: DPR240315XX1 • Tel: +52 (664) 123-4567</div>
+                </div>
+                <div style="text-align: right; font-size: 8.5pt;">
+                    <div><strong>Periodo:</strong> <span id="printPeriodoTexto">Histórico Completo</span></div>
+                    <div><strong>Fecha emisión:</strong> <span id="printFechaTexto"></span></div>
+                    <div><strong>Emitido por:</strong> <span id="printUsuarioTexto">Administración</span></div>
+                </div>
+            </div>
+
+            <!-- Encabezado de Pantalla (se oculta al imprimir PDF) -->
+            <div class="no-print" style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #e2e8f0; padding-bottom:14px; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+                <div>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; padding:3px 9px; border-radius:6px; font-size:0.72rem; font-weight:700;">REPORTE EJECUTIVO INTEGRAL</span>
+                        <span id="reporteFechaGeneracion" class="mono-text" style="font-size:0.75rem; color:#64748b;"></span>
+                    </div>
+                    <h3 style="margin:6px 0 2px 0; color:#0f172a; font-size:1.25rem; font-weight:800;">Informe General de Operaciones, Finanzas e Ingeniería</h3>
+                    <small style="color:#475569;">RepairFlow Taller Central • Digital Processes S.A. de C.V.</small>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <select id="filtroPeriodoReporte" style="padding:7px 11px; border:1px solid #cbd5e1; border-radius:7px; font-size:0.8rem; font-weight:600; color:#0f172a; background:#f8fafc;">
+                        <option value="todo">Periodo: Histórico Completo</option>
+                        <option value="hoy">Periodo: Hoy (Diario)</option>
+                        <option value="semana">Periodo: Últimos 7 Días (Semanal)</option>
+                        <option value="mes">Periodo: Últimos 30 Días (Mensual)</option>
+                    </select>
+                    <button type="button" id="btnDescargarExcelDesdeReporte" class="btn-excel">
+                        <i class="fa-solid fa-file-excel"></i> Descargar Excel (.xlsx)
+                    </button>
+                    <button type="button" onclick="window.print()" class="btn-secondary">
+                        <i class="fa-solid fa-print"></i> Imprimir / PDF (B/N)
+                    </button>
+                    <button type="button" id="btnCerrarModalReporte" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:#64748b; padding:0 6px;">×</button>
+                </div>
+            </div>
+
+            <!-- KPIs Principales del Reporte -->
+            <div class="report-kpi-grid">
+                <div class="report-kpi">
+                    <span>Ganancias / Ingresos Totales</span>
+                    <strong id="repIngresosTotales" style="color:#1e40af;">$0.00</strong>
+                    <small id="repDesglosePagos" style="font-size:0.71rem; color:#64748b;">Efectivo: $0 | Digital: $0</small>
+                </div>
+                <div class="report-kpi" style="border-left-color:#16a34a;">
+                    <span>Efectividad Global Taller</span>
+                    <strong id="repEfectividadGlobal" style="color:#15803d;">0%</strong>
+                    <small id="repOrdenesResumen" style="font-size:0.71rem; color:#64748b;">0 completadas de 0 órdenes</small>
+                </div>
+                <div class="report-kpi" style="border-left-color:#2563eb;">
+                    <span>Ingeniero Top Efectividad</span>
+                    <strong id="repTopIngeniero" style="font-size:1rem; font-family:'Plus Jakarta Sans',sans-serif;">Sin datos</strong>
+                    <small id="repTopIngenieroDetalle" style="font-size:0.71rem; color:#64748b;">0 equipos finalizados</small>
+                </div>
+                <div class="report-kpi" style="border-left-color:#d97706;">
+                    <span>Valor Inventario / Alertas</span>
+                    <strong id="repValorInventario">$0.00</strong>
+                    <small id="repAlertasStockDetalle" style="font-size:0.71rem; color:#dc2626;">0 piezas bajo stock</small>
+                </div>
+            </div>
+
+            <!-- Resumen Ejecutivo Redactado (Texto analítico formal para pantalla y PDF B/N) -->
+            <div class="narrativa-ejecutiva-box" id="reporteResumenNarrativo">
+                Generando análisis ejecutivo de operaciones...
+            </div>
+
+            <!-- Gráficas Estadísticas (solo en pantalla) -->
+            <div class="report-charts-grid">
+                <div class="chart-box">
+                    <h4><i class="fa-solid fa-chart-area"></i> Ingresos Generados por Fecha ($ MXN)</h4>
+                    <div style="height:220px; position:relative;">
+                        <canvas id="graficaIngresosReporte"></canvas>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <h4><i class="fa-solid fa-user-gear"></i> Rendimiento y Efectividad por Ingeniero</h4>
+                    <div style="height:220px; position:relative;">
+                        <canvas id="graficaIngenierosReporte"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla 1: Ranking de Ingenieros y Técnicos -->
+            <div style="margin-bottom:16px;">
+                <h4 style="font-size:0.9rem; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                    <i class="fa-solid fa-trophy no-print" style="color:#1e40af;"></i> 1. Productividad y Efectividad por Ingeniero
+                </h4>
+                <div class="table-responsive">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Ingeniero / Técnico</th>
+                                <th>Rol</th>
+                                <th>Total Asignadas</th>
+                                <th>Finalizadas</th>
+                                <th>En Proceso</th>
+                                <th>Ingresos Generados</th>
+                                <th>% Efectividad</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaReporteIngenieros"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabla 2 y 3: Resumen de Cortes de Caja y Stock Crítico -->
+            <div class="print-grid-1col" style="display:grid; grid-template-columns: 1.2fr 1fr; gap:16px; margin-bottom:16px;">
+                <div style="margin-bottom: 10px;">
+                    <h4 style="font-size:0.9rem; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-cash-register no-print" style="color:#1e40af;"></i> 2. Historial de Cortes de Caja
+                    </h4>
+                    <div class="table-responsive">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Responsable</th>
+                                    <th>Contado</th>
+                                    <th>Diferencia</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaReporteCortes"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div>
+                    <h4 style="font-size:0.9rem; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                        <i class="fa-solid fa-boxes-stacked no-print" style="color:#1e40af;"></i> 3. Inventario en Stock Crítico
+                    </h4>
+                    <div class="table-responsive">
+                        <table class="orders-table">
+                            <thead>
+                                <tr>
+                                    <th>SKU</th>
+                                    <th>Refacción</th>
+                                    <th>Stock</th>
+                                    <th>Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaReporteStock"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabla 4: Detalle de Órdenes de Servicio -->
+            <div style="margin-bottom:16px;">
+                <h4 style="font-size:0.9rem; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                    <i class="fa-solid fa-screwdriver-wrench no-print" style="color:#1e40af;"></i> 4. Detalle de Órdenes de Servicio del Periodo
+                </h4>
+                <div class="table-responsive" style="max-height:220px; overflow-y:auto;">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Folio</th>
+                                <th>Fecha</th>
+                                <th>Cliente</th>
+                                <th>Dispositivo</th>
+                                <th>Ingeniero</th>
+                                <th>Anticipo</th>
+                                <th>Costo Total</th>
+                                <th>Estatus</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaReporteOrdenesDetalle"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tabla 5: Bitácora Detallada de Actividades de la Empresa -->
+            <div>
+                <h4 style="font-size:0.9rem; color:#0f172a; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+                    <i class="fa-solid fa-list-check no-print" style="color:#1e40af;"></i> 5. Bitácora Detallada de Actividades del Taller
+                </h4>
+                <div class="table-responsive" style="max-height:240px; overflow-y:auto;">
+                    <table class="orders-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha y Hora</th>
+                                <th>Folio</th>
+                                <th>Usuario</th>
+                                <th>Actividad / Acción</th>
+                                <th>Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaReporteActividades"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pie de Firmas (visible al imprimir PDF en Blanco y Negro) -->
+            <div class="solo-impresion print-firmas">
+                <div class="print-firma-linea">
+                    <strong>Elaboró / Administración General</strong><br>
+                    RepairFlow Taller Central
+                </div>
+                <div class="print-firma-linea">
+                    <strong>Vo.Bo. Dirección / Gerencia</strong><br>
+                    Digital Processes S.A. de C.V.
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal para Agregar / Editar Refacción -->
-    <div id="modalRefaccion" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); align-items:center; justify-content:center; z-index:1000;">
-        <div style="background:white; padding:25px; border-radius:12px; width:100%; max-width:500px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
-            <h3 id="tituloModalRefaccion" style="margin-bottom:12px; color:#0f172a;">+ Agregar Nueva Refacción</h3>
-            <form id="formNuevaRefaccion" style="display:flex; flex-direction:column; gap:10px;">
+    <div id="modalRefaccion" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.55); align-items:center; justify-content:center; z-index:1000;">
+        <div class="modal-box" style="max-width:500px;">
+            <div class="modal-header-indigo">
+                <h3 id="tituloModalRefaccion">+ Agregar Nueva Refacción</h3>
+            </div>
+            <form id="formNuevaRefaccion" style="display:flex; flex-direction:column; gap:12px;">
                 <input type="hidden" id="ref-id-editar">
                 
-                <div>
-                    <label style="font-size:0.78rem; font-weight:600; color:#475569;">SKU</label>
-                    <input type="text" id="ref-sku" placeholder="Ej. PANT-IP13-ORIG" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>SKU</label>
+                    <input type="text" id="ref-sku" placeholder="Ej. PANT-IP13-ORIG" required class="mono-text">
                 </div>
-                <div>
-                    <label style="font-size:0.78rem; font-weight:600; color:#475569;">Descripción de la Refacción</label>
-                    <input type="text" id="ref-nombre" placeholder="Ej. Pantalla Completa iPhone 13 OLED" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                <div class="form-group" style="margin-bottom:0;">
+                    <label>Descripción de la Refacción</label>
+                    <input type="text" id="ref-nombre" placeholder="Ej. Pantalla Completa iPhone 13 OLED" required>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div>
-                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Categoría</label>
-                        <select id="ref-categoria" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px; background:white;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Categoría</label>
+                        <select id="ref-categoria" required>
                             <option value="">Selecciona una categoría...</option>
                             <option value="Displays">Pantallas / Displays</option>
                             <option value="Baterias">Baterías</option>
@@ -363,38 +903,51 @@
                             <option value="Componentes">Microcomponentes / ICs</option>
                         </select>
                     </div>
-                    <div>
-                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Stock Actual</label>
-                        <input type="number" id="ref-stock" placeholder="0" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Stock Actual</label>
+                        <input type="number" id="ref-stock" placeholder="0" required class="mono-text">
                     </div>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div>
-                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Proveedor</label>
-                        <select id="ref-proveedor" required style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px; background:white;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Proveedor</label>
+                        <select id="ref-proveedor" required>
                             <option value="">Selecciona un proveedor...</option>
-                            <option value="FixParts">FixParts México</option>
-                            <option value="MovilTech">MovilTech Mayorista</option>
-                            <option value="ImportCell">ImportCell Directo</option>
+                            <optgroup label="Proveedores del Sistema">
+                                <option value="FixParts">FixParts México</option>
+                                <option value="MovilTech">MovilTech Mayorista</option>
+                                <option value="ImportCell">ImportCell Directo</option>
+                                <option value="TechSupply">TechSupply Guadalajara</option>
+                                <option value="MicroSoldadura">MicroSoldadura Pro MX</option>
+                                <option value="RefaccionesExpress">Refacciones Express Norte</option>
+                                <option value="GlobalParts">GlobalParts LCD & Baterías</option>
+                            </optgroup>
+                            <optgroup label="Distribuidores Oficiales / Reales">
+                                <option value="iFixit">iFixit (OEM & Herramienta)</option>
+                                <option value="Mobo">Mobo Shop Mayorista</option>
+                                <option value="CellParts">CompuCell / CellParts México</option>
+                                <option value="Steren">Steren Electrónica</option>
+                                <option value="MercadoLibre">Mercado Libre / Importación Directa</option>
+                            </optgroup>
                         </select>
                     </div>
-                    <div>
-                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Compatibilidad</label>
-                        <input type="text" id="ref-compatibilidad" placeholder="Ej. iPhone 13 / iPhone 13 Mini" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Compatibilidad</label>
+                        <input type="text" id="ref-compatibilidad" placeholder="Ej. iPhone 13 / iPhone 13 Mini">
                     </div>
                 </div>
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-                    <div>
-                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Precio Compra ($)</label>
-                        <input type="number" step="0.01" id="ref-precio-compra" placeholder="0.00" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Precio Compra ($)</label>
+                        <input type="number" step="0.01" id="ref-precio-compra" placeholder="0.00" class="mono-text">
                     </div>
-                    <div>
-                        <label style="font-size:0.78rem; font-weight:600; color:#475569;">Precio Venta / Taller ($)</label>
-                        <input type="number" step="0.01" id="ref-precio-venta" placeholder="0.00" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:6px; margin-top:3px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Precio Venta / Taller ($)</label>
+                        <input type="number" step="0.01" id="ref-precio-venta" placeholder="0.00" class="mono-text">
                     </div>
                 </div>
                 
-                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:12px;">
+                <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:10px; padding-top:12px; border-top:1px solid #e2e8f0;">
                     <button type="button" id="btnCerrarModalRefaccion" class="btn-secondary">Cancelar</button>
                     <button type="submit" id="btnGuardarRefaccion" class="btn-primary">Guardar Refacción</button>
                 </div>
@@ -403,33 +956,33 @@
     </div>
 
     <!-- Modal para Gestionar Orden (Historial, Refacciones y Confirmar Entrega) -->
-    <div id="modalGestionarOrden" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; z-index:1000;">
-        <div style="background:white; padding:24px; border-radius:12px; width:95%; max-width:600px; max-height:90vh; overflow-y:auto; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+    <div id="modalGestionarOrden" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.55); align-items:center; justify-content:center; z-index:1000;">
+        <div class="modal-box" style="max-width:600px; max-height:90vh; overflow-y:auto;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px;">
                 <div>
-                    <h3 style="margin:0; color:#0f172a;">Gestionar Orden <span id="gestionFolioTitulo" style="color:#0d9488;">#000000</span></h3>
-                    <small id="gestionInfoEquipo" style="color:#64748b;">Equipo - Cliente</small>
+                    <h3 style="margin:0; color:#0f172a; font-size:1.05rem;">Gestionar Orden <span id="gestionFolioTitulo" class="mono-text" style="color:#1e40af;">#000000</span></h3>
+                    <small id="gestionInfoEquipo" style="color:#64748b; font-size:0.78rem;">Equipo - Cliente</small>
                 </div>
                 <button type="button" id="btnCerrarModalGestion" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#64748b;">×</button>
             </div>
 
             <!-- 1. REGISTRAR REFACCIONES UTILIZADAS -->
-            <div style="background:#f8fafc; padding:14px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:16px;">
-                <h4 style="margin:0 0 10px 0; font-size:0.9rem; color:#0f172a;">1. Registrar Refacciones Utilizadas</h4>
+            <div style="background:#f8fafc; padding:14px; border-radius:9px; border:1px solid #e2e8f0; margin-bottom:16px;">
+                <h4 style="margin:0 0 10px 0; font-size:0.86rem; color:#0f172a;">1. Registrar Refacciones Utilizadas</h4>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <select id="selectRefaccionOrden" style="flex:2; min-width:180px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+                    <select id="selectRefaccionOrden" style="flex:2; min-width:180px; padding:8px 10px; border:1px solid #cbd5e1; border-radius:7px; font-size:0.82rem;">
                         <option value="">Selecciona una refacción del inventario...</option>
                     </select>
-                    <input type="number" id="cantidadRefaccionOrden" value="1" min="1" style="width:70px; padding:8px; border:1px solid #cbd5e1; border-radius:6px;" title="Cantidad">
+                    <input type="number" id="cantidadRefaccionOrden" value="1" min="1" class="mono-text" style="width:70px; padding:8px; border:1px solid #cbd5e1; border-radius:7px; font-size:0.82rem;" title="Cantidad">
                     <button type="button" id="btnAgregarRefaccionOrden" class="btn-primary" style="padding:8px 14px;">+ Asignar Pieza</button>
                 </div>
-                <small style="color:#64748b; display:block; margin-top:6px;">Al asignar una pieza, se descontará automáticamente del stock disponible.</small>
+                <small style="color:#64748b; display:block; margin-top:6px; font-size:0.74rem;">Al asignar una pieza, se descontará automáticamente del stock disponible.</small>
             </div>
 
             <!-- 2. HISTORIAL DE CAMBIOS -->
             <div style="margin-bottom:18px;">
-                <h4 style="margin:0 0 8px 0; font-size:0.9rem; color:#0f172a;">2. Historial de Cambios y Auditoría</h4>
-                <div id="listaHistorialOrden" style="max-height:180px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px; padding:10px; background:#ffffff; font-size:0.82rem;">
+                <h4 style="margin:0 0 8px 0; font-size:0.86rem; color:#0f172a;">2. Historial de Cambios y Auditoría</h4>
+                <div id="listaHistorialOrden" style="max-height:180px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:9px; padding:10px; background:#ffffff; font-size:0.8rem;">
                     <p style="color:#94a3b8; text-align:center; margin:10px 0;">Cargando historial...</p>
                 </div>
             </div>
@@ -437,26 +990,26 @@
             <!-- 3. CONFIRMAR ENTREGA Y CIERRE -->
             <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:14px; gap:10px;">
                 <button type="button" id="btnCancelarGestion" class="btn-secondary">Cerrar</button>
-                <button type="button" id="btnConfirmarEntregaOrden" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">
-                    Confirmar Entrega y Finalizar
+                <button type="button" id="btnConfirmarEntregaOrden" class="btn-primary" style="background:#16a34a; border-color:#16a34a; box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);">
+                    <i class="fa-solid fa-check"></i> Confirmar Entrega y Finalizar
                 </button>
             </div>
         </div>
     </div>
 
     <!-- Modal para Cambiar Técnico Responsable -->
-    <div id="modalCambiarTecnico" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.55); align-items:center; justify-content:center; z-index:1000;">
-        <div style="background:white; padding:24px; border-radius:12px; width:95%; max-width:440px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+    <div id="modalCambiarTecnico" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.55); align-items:center; justify-content:center; z-index:1000;">
+        <div class="modal-box" style="max-width:440px;">
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:14px;">
-                <h3 style="margin:0; color:#0f172a;">Reasignar Técnico <span id="cambiarTecFolio" style="color:#0d9488;">#000000</span></h3>
+                <h3 style="margin:0; color:#0f172a; font-size:1.05rem;">Reasignar Técnico <span id="cambiarTecFolio" class="mono-text" style="color:#1e40af;">#000000</span></h3>
                 <button type="button" id="btnCerrarModalCambiarTec" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#64748b;">×</button>
             </div>
 
             <p id="cambiarTecInfoEquipo" style="font-size:0.82rem; color:#475569; margin-bottom:14px;">Equipo: -</p>
 
             <div class="form-group" style="margin-bottom:16px;">
-                <label for="selectNuevoTecnico" style="font-size:0.8rem; font-weight:600; color:#334155;">Selecciona el nuevo Técnico o Ingeniero:</label>
-                <select id="selectNuevoTecnico" style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; margin-top:4px;">
+                <label for="selectNuevoTecnico">Selecciona el nuevo Técnico o Ingeniero:</label>
+                <select id="selectNuevoTecnico">
                     <option value="">Cargando técnicos...</option>
                 </select>
             </div>

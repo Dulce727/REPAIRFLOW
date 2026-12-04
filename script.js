@@ -5,6 +5,12 @@ const SUPABASE_KEY = 'sb_publishable__pozxqq4r1_pJ6QhYzMBMA_309QG9Y6';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Secciones principales del panel derecho
+    const authMainSection = document.getElementById('authMainSection');
+    const forgotPasswordSection = document.getElementById('forgotPasswordSection');
+    const resetPasswordSection = document.getElementById('resetPasswordSection');
+
+    // Elementos de Login / Registro
     const loginForm = document.getElementById('loginForm');
     const formTitle = document.getElementById('formTitle');
     const formSub = document.getElementById('formSub');
@@ -14,22 +20,81 @@ document.addEventListener('DOMContentLoaded', () => {
     const passwordInput = document.getElementById('password');
     const passwordRequirements = document.getElementById('passwordRequirements');
     const roleSelect = document.getElementById('role');
+    const rememberMeCheck = document.getElementById('rememberMe');
     const btnSubmit = document.getElementById('btnSubmit');
     const formActions = document.getElementById('formActions');
     const toggleAuth = document.getElementById('toggleAuth');
     const toggleText = document.getElementById('toggleText');
 
-    // Elementos de la lista de validación visual
-    const reqLength = document.getElementById('reqLength');
-    const reqUpper = document.getElementById('reqUpper');
-    const reqLower = document.getElementById('reqLower');
-    const reqNum = document.getElementById('reqNum');
-    const reqSpec = document.getElementById('reqSpec');
+    // Elementos de Recuperación de Contraseña
+    const btnForgotPassword = document.getElementById('btnForgotPassword');
+    const forgotForm = document.getElementById('forgotForm');
+    const recoveryEmailInput = document.getElementById('recoveryEmail');
+    const recoveryFeedback = document.getElementById('recoveryFeedback');
+    const btnSendRecovery = document.getElementById('btnSendRecovery');
+    const btnBackToLoginFromForgot = document.getElementById('btnBackToLoginFromForgot');
+
+    // Elementos de Nueva Contraseña (Recovery Callback)
+    const resetPasswordForm = document.getElementById('resetPasswordForm');
+    const newPasswordInput = document.getElementById('newPassword');
+    const confirmNewPasswordInput = document.getElementById('confirmNewPassword');
+    const btnSaveNewPassword = document.getElementById('btnSaveNewPassword');
+    const btnBackToLoginFromReset = document.getElementById('btnBackToLoginFromReset');
+
+    // Requisitos visuales de contraseña
+    const reqsRegistro = {
+        length: document.getElementById('reqLength'),
+        upper: document.getElementById('reqUpper'),
+        lower: document.getElementById('reqLower'),
+        num: document.getElementById('reqNum'),
+        spec: document.getElementById('reqSpec')
+    };
+
+    const reqsReset = {
+        length: document.getElementById('resetReqLength'),
+        upper: document.getElementById('resetReqUpper'),
+        lower: document.getElementById('resetReqLower'),
+        num: document.getElementById('resetReqNum'),
+        spec: document.getElementById('resetReqSpec')
+    };
 
     let isRegisterMode = false;
 
-    // Evaluador de la fortaleza de contraseña
-    function validarPassword(pass) {
+    // --- 0. CAMBIAR ENTRE VISTAS (LOGIN / OLVIDÉ CONTRASEÑA / NUEVA CONTRASEÑA) ---
+    function mostrarVistaAuth(vista) {
+        if (authMainSection) authMainSection.style.display = vista === 'main' ? 'block' : 'none';
+        if (forgotPasswordSection) forgotPasswordSection.style.display = vista === 'forgot' ? 'block' : 'none';
+        if (resetPasswordSection) resetPasswordSection.style.display = vista === 'reset' ? 'block' : 'none';
+    }
+
+    // --- 1. RESTAURAR CREDENCIALES RECORDADAS (RECORDARME) ---
+    const savedEmail = localStorage.getItem('repairflow_remember_email');
+    const savedRole = localStorage.getItem('repairflow_remember_role');
+    if (savedEmail && emailInput) {
+        emailInput.value = savedEmail;
+        if (rememberMeCheck) rememberMeCheck.checked = true;
+    }
+    if (savedRole && roleSelect) {
+        roleSelect.value = savedRole;
+    }
+
+    // --- 2. BOTÓN MOSTRAR / OCULTAR CONTRASEÑA ---
+    document.querySelectorAll('.btn-toggle-eye').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-target');
+            const input = document.getElementById(targetId);
+            if (!input) return;
+
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            btn.innerHTML = isPass
+                ? '<i class="fa-regular fa-eye-slash"></i>'
+                : '<i class="fa-regular fa-eye"></i>';
+        });
+    });
+
+    // --- 3. VALIDADOR DE FORTALEZA DE CONTRASEÑA ---
+    function validarPassword(pass, elementosUI = null) {
         const checks = {
             length: pass.length >= 8,
             upper: /[A-Z]/.test(pass),
@@ -38,12 +103,12 @@ document.addEventListener('DOMContentLoaded', () => {
             spec: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pass)
         };
 
-        if (isRegisterMode) {
-            actualizarUIRequisito(reqLength, checks.length, 'Mínimo 8 caracteres');
-            actualizarUIRequisito(reqUpper, checks.upper, 'Al menos una mayúscula (A-Z)');
-            actualizarUIRequisito(reqLower, checks.lower, 'Al menos una minúscula (a-z)');
-            actualizarUIRequisito(reqNum, checks.num, 'Al menos un número (0-9)');
-            actualizarUIRequisito(reqSpec, checks.spec, 'Al menos un carácter especial (@, #, $, %, etc.)');
+        if (elementosUI) {
+            actualizarUIRequisito(elementosUI.length, checks.length, 'Mínimo 8 caracteres');
+            actualizarUIRequisito(elementosUI.upper, checks.upper, 'Al menos una mayúscula (A-Z)');
+            actualizarUIRequisito(elementosUI.lower, checks.lower, 'Al menos una minúscula (a-z)');
+            actualizarUIRequisito(elementosUI.num, checks.num, 'Al menos un número (0-9)');
+            actualizarUIRequisito(elementosUI.spec, checks.spec, 'Al menos un carácter especial (@, #, $, %, etc.)');
         }
 
         return checks.length && checks.upper && checks.lower && checks.num && checks.spec;
@@ -52,24 +117,145 @@ document.addEventListener('DOMContentLoaded', () => {
     function actualizarUIRequisito(elemento, cumplido, texto) {
         if (!elemento) return;
         if (cumplido) {
-            elemento.style.color = '#10b981'; // Verde
-            elemento.innerHTML = `<i class="fa-solid fa-circle-check" style="margin-right: 6px;"></i>${texto}`;
+            elemento.style.color = '#059669';
+            elemento.innerHTML = `<i class="fa-solid fa-circle-check"></i>${texto}`;
         } else {
-            elemento.style.color = '#64748b'; // Gris
-            elemento.innerHTML = `<i class="fa-regular fa-circle" style="margin-right: 6px;"></i>${texto}`;
+            elemento.style.color = '#64748b';
+            elemento.innerHTML = `<i class="fa-regular fa-circle"></i>${texto}`;
         }
     }
 
-    // Escuchar el tipeo en el campo de contraseña
     if (passwordInput) {
         passwordInput.addEventListener('input', () => {
             if (isRegisterMode) {
-                validarPassword(passwordInput.value);
+                validarPassword(passwordInput.value, reqsRegistro);
             }
         });
     }
 
-    // Alternar la interfaz entre Iniciar Sesión y Registro
+    if (newPasswordInput) {
+        newPasswordInput.addEventListener('input', () => {
+            validarPassword(newPasswordInput.value, reqsReset);
+        });
+    }
+
+    // --- 4. DETECTAR SI EL USUARIO VIENE DESDE UN ENLACE DE RECUPERACIÓN DE CONTRASEÑA ---
+    if (window.location.hash && window.location.hash.includes('type=recovery')) {
+        mostrarVistaAuth('reset');
+    }
+
+    supabaseClient.auth.onAuthStateChange((event) => {
+        if (event === 'PASSWORD_RECOVERY') {
+            mostrarVistaAuth('reset');
+        }
+    });
+
+    // --- 5. NAVEGACIÓN ENTRE LOGIN, REGISTRO Y RECUPERACIÓN ---
+    if (btnForgotPassword) {
+        btnForgotPassword.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (recoveryEmailInput && emailInput && emailInput.value.trim()) {
+                recoveryEmailInput.value = emailInput.value.trim();
+            }
+            if (recoveryFeedback) recoveryFeedback.style.display = 'none';
+            mostrarVistaAuth('forgot');
+        });
+    }
+
+    if (btnBackToLoginFromForgot) {
+        btnBackToLoginFromForgot.addEventListener('click', (e) => {
+            e.preventDefault();
+            mostrarVistaAuth('main');
+        });
+    }
+
+    if (btnBackToLoginFromReset) {
+        btnBackToLoginFromReset.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.history.replaceState(null, '', window.location.pathname);
+            mostrarVistaAuth('main');
+        });
+    }
+
+    // Enviar correo de restablecimiento de contraseña
+    if (forgotForm) {
+        forgotForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const correo = recoveryEmailInput.value.trim();
+            if (!correo) return;
+
+            btnSendRecovery.disabled = true;
+            btnSendRecovery.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Enviando enlace...</span>';
+
+            try {
+                const redirectUrl = window.location.origin + window.location.pathname;
+                const { error } = await supabaseClient.auth.resetPasswordForEmail(correo, {
+                    redirectTo: redirectUrl
+                });
+
+                if (error) {
+                    alert('No se pudo enviar el enlace: ' + error.message);
+                } else if (recoveryFeedback) {
+                    recoveryFeedback.style.display = 'block';
+                    recoveryFeedback.innerHTML = `
+                        <strong><i class="fa-solid fa-circle-check"></i> ¡Enlace enviado a ${correo}!</strong><br>
+                        Revisa tu bandeja de entrada (o carpeta de spam) y haz clic en el enlace para crear tu nueva contraseña.
+                    `;
+                }
+            } catch (err) {
+                console.error('Error al solicitar recuperación:', err);
+                alert('Ocurrió un error al intentar enviar el correo de recuperación.');
+            } finally {
+                btnSendRecovery.disabled = false;
+                btnSendRecovery.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Enviar Enlace de Recuperación</span>';
+            }
+        });
+    }
+
+    // Guardar la nueva contraseña establecida por el usuario
+    if (resetPasswordForm) {
+        resetPasswordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nuevaClave = newPasswordInput.value.trim();
+            const confirmarClave = confirmNewPasswordInput.value.trim();
+
+            if (!validarPassword(nuevaClave, reqsReset)) {
+                alert('La nueva contraseña debe cumplir con todos los requisitos de seguridad.');
+                return;
+            }
+
+            if (nuevaClave !== confirmarClave) {
+                alert('Las contraseñas no coinciden. Verifica ambos campos.');
+                return;
+            }
+
+            btnSaveNewPassword.disabled = true;
+            btnSaveNewPassword.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Actualizando...</span>';
+
+            try {
+                const { error } = await supabaseClient.auth.updateUser({
+                    password: nuevaClave
+                });
+
+                if (error) {
+                    alert('Error al actualizar la contraseña: ' + error.message);
+                } else {
+                    alert('¡Tu contraseña ha sido actualizada exitosamente! Ahora puedes iniciar sesión con tu nueva clave.');
+                    resetPasswordForm.reset();
+                    window.history.replaceState(null, '', window.location.pathname);
+                    mostrarVistaAuth('main');
+                }
+            } catch (err) {
+                console.error('Error al actualizar contraseña:', err);
+                alert('Ocurrió un error inesperado al guardar la nueva contraseña.');
+            } finally {
+                btnSaveNewPassword.disabled = false;
+                btnSaveNewPassword.innerHTML = '<i class="fa-solid fa-check"></i><span>Guardar Nueva Contraseña</span>';
+            }
+        });
+    }
+
+    // --- 6. ALTERNAR ENTRE INICIAR SESIÓN Y REGISTRO ---
     if (toggleAuth) {
         toggleAuth.addEventListener('click', (e) => {
             e.preventDefault();
@@ -82,10 +268,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 nombreInput.setAttribute('required', 'true');
                 passwordRequirements.style.display = 'block';
                 formActions.style.display = 'none';
-                btnSubmit.textContent = 'Registrar Cuenta';
+                btnSubmit.innerHTML = '<span>Registrar Cuenta</span><i class="fa-solid fa-user-plus"></i>';
                 toggleText.textContent = '¿Ya tienes una cuenta?';
                 toggleAuth.textContent = 'Inicia sesión aquí';
-                validarPassword(passwordInput.value);
+                validarPassword(passwordInput.value, reqsRegistro);
             } else {
                 formTitle.textContent = 'Bienvenido de nuevo';
                 formSub.textContent = 'Ingresa tus credenciales para acceder a la plataforma';
@@ -93,14 +279,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 nombreInput.removeAttribute('required');
                 passwordRequirements.style.display = 'none';
                 formActions.style.display = 'flex';
-                btnSubmit.textContent = 'Iniciar Sesión';
+                btnSubmit.innerHTML = '<span>Iniciar Sesión</span><i class="fa-solid fa-arrow-right"></i>';
                 toggleText.textContent = '¿No tienes una cuenta aún?';
                 toggleAuth.textContent = 'Regístrate aquí';
             }
         });
     }
 
-    // Procesar el envío del formulario
+    // --- 7. PROCESAR ENVÍO DE LOGIN O REGISTRO ---
     if (loginForm) {
         loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -110,17 +296,16 @@ document.addEventListener('DOMContentLoaded', () => {
             const role = roleSelect ? roleSelect.value : 'tecnico';
             const nombre = nombreInput ? nombreInput.value.trim() : '';
 
-            if (isRegisterMode && !validarPassword(password)) {
+            if (isRegisterMode && !validarPassword(password, reqsRegistro)) {
                 alert('La contraseña debe cumplir con todos los requisitos de seguridad (mínimo 8 caracteres, mayúscula, minúscula, número y carácter especial).');
                 return;
             }
 
             btnSubmit.disabled = true;
-            btnSubmit.textContent = 'Procesando...';
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Procesando...</span>';
 
             try {
                 if (isRegisterMode) {
-                    // --- 1. MODO REGISTRO EN SUPABASE AUTH ---
                     const { data: authData, error: authError } = await supabaseClient.auth.signUp({
                         email: email,
                         password: password
@@ -132,7 +317,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     if (authData.user) {
-                        // Formatear el rol para cumplir con la tabla 'usuarios'
                         let rolFormateado = 'tecnico';
                         if (role === 'admin') rolFormateado = 'admin';
                         else if (role === 'recep' || role === 'recepcion') rolFormateado = 'recepcion';
@@ -141,7 +325,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         const nombreFinal = nombre || email.split('@')[0];
 
-                        // --- 2. INSERTAR PERFIL EN LA TABLA USUARIOS ---
                         const { error: dbError } = await supabaseClient
                             .from('usuarios')
                             .insert([
@@ -158,12 +341,11 @@ document.addEventListener('DOMContentLoaded', () => {
                             alert('Aviso: Cuenta creada en Auth, pero ocurrió un problema guardando el rol. Revisa las políticas RLS.');
                         } else {
                             alert('¡Cuenta registrada exitosamente! Ya puedes iniciar sesión con tus datos.');
-                            toggleAuth.click(); // Regresa al formulario de login
+                            toggleAuth.click();
                         }
                     }
 
                 } else {
-                    // --- MODO INICIO DE SESIÓN ---
                     const { data, error } = await supabaseClient.auth.signInWithPassword({
                         email: email,
                         password: password
@@ -174,7 +356,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         return;
                     }
 
-                    // Consultar el nombre y el rol guardados en la tabla 'usuarios'
+                    // Guardar o limpiar "Recordarme"
+                    if (rememberMeCheck && rememberMeCheck.checked) {
+                        localStorage.setItem('repairflow_remember_email', email);
+                        localStorage.setItem('repairflow_remember_role', role);
+                    } else {
+                        localStorage.removeItem('repairflow_remember_email');
+                        localStorage.removeItem('repairflow_remember_role');
+                    }
+
                     const { data: perfil } = await supabaseClient
                         .from('usuarios')
                         .select('nombre, rol')
@@ -184,11 +374,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const userRole = perfil ? perfil.rol : role;
                     const userName = perfil && perfil.nombre ? perfil.nombre : email.split('@')[0];
 
-                    // GUARDAR EL NOMBRE Y EL ROL EN LOCALSTORAGE
                     localStorage.setItem('userName', userName);
                     localStorage.setItem('userRole', userRole);
 
-                    // Redirección según el rol asignado
                     if (userRole === 'admin') {
                         window.location.href = 'dashboard.html';
                     } else if (userRole === 'tecnico' || userRole === 'ingeniero') {
@@ -204,7 +392,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 alert('Ocurrió un error al intentar conectarse con el servidor.');
             } finally {
                 btnSubmit.disabled = false;
-                btnSubmit.textContent = isRegisterMode ? 'Registrar Cuenta' : 'Iniciar Sesión';
+                btnSubmit.innerHTML = isRegisterMode
+                    ? '<span>Registrar Cuenta</span><i class="fa-solid fa-user-plus"></i>'
+                    : '<span>Iniciar Sesión</span><i class="fa-solid fa-arrow-right"></i>';
             }
         });
     }

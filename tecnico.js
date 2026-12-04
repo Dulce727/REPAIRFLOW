@@ -5,16 +5,40 @@ const HORARIOS_LABORALES_TEC = [
     '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'
 ];
 
+const HORARIOS_FIN_TEC = [
+    '10:00', '11:00', '12:00', '13:00',
+    '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'
+];
+
 let fechaBaseSemanaTec = new Date();
 let misOrdenesAgenda = [];
 
-// Quita acentos y pasa a minúsculas para evitar fallos entre "David perez" y "David Pérez"
 function normalizarTexto(texto) {
     return (texto || '')
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .trim();
+}
+
+function formatearFechaLocalISO(fechaObj) {
+    const anio = fechaObj.getFullYear();
+    const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
+    const dia = String(fechaObj.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+}
+
+function horaAMinutos(horaStr) {
+    if (!horaStr) return null;
+    const [h, m] = horaStr.slice(0, 5).split(':').map(Number);
+    return h * 60 + (m || 0);
+}
+
+function sumarUnaHora(horaStr) {
+    const mins = horaAMinutos(horaStr);
+    if (mins === null) return '10:00';
+    const nuevaH = Math.min(19, Math.floor((mins + 60) / 60));
+    return String(nuevaH).padStart(2, '0') + ':00';
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -26,7 +50,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         userDisplay.textContent = storedName;
     }
 
-    // 1. Detectar el rol real en Supabase para mostrar "Ingeniero / Taller" o "Técnico / Taller"
     if (typeof supabaseClient !== 'undefined' && storedName) {
         const { data: usuarios } = await supabaseClient
             .from('usuarios')
@@ -47,7 +70,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // 2. Controles de navegación del calendario semanal
     document.getElementById('btnSemanaAnteriorTec')?.addEventListener('click', () => {
         fechaBaseSemanaTec.setDate(fechaBaseSemanaTec.getDate() - 7);
         renderizarCalendarioPersonalTecnico();
@@ -58,7 +80,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderizarCalendarioPersonalTecnico();
     });
 
-    // 3. Cargar órdenes asignadas y calendario del técnico/ingeniero en sesión
     await cargarMisOrdenes(storedName);
 });
 
@@ -73,7 +94,7 @@ async function cargarMisOrdenes(nombreTecnico) {
     if (typeof supabaseClient === 'undefined' || !nombreTecnico) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">
+                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
                     No hay sesión activa de técnico o Supabase no está disponible.
                 </td>
             </tr>
@@ -82,7 +103,6 @@ async function cargarMisOrdenes(nombreTecnico) {
         return;
     }
 
-    // Traer órdenes y filtrar normalizando acentos para coincidir siempre con el responsable
     const { data: todasOrdenes, error } = await supabaseClient
         .from('ordenes')
         .select('*');
@@ -93,8 +113,6 @@ async function cargarMisOrdenes(nombreTecnico) {
         : [];
 
     misOrdenesAgenda = ordenes;
-
-    // Actualizar calendario semanal con las órdenes obtenidas
     renderizarCalendarioPersonalTecnico();
 
     if (error || ordenes.length === 0) {
@@ -104,7 +122,7 @@ async function cargarMisOrdenes(nombreTecnico) {
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align: center; color: #64748b; padding: 20px;">
+                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
                     No tienes órdenes de trabajo asignadas en este momento.
                 </td>
             </tr>
@@ -112,7 +130,6 @@ async function cargarMisOrdenes(nombreTecnico) {
         return;
     }
 
-    // Calcular métricas dinámicas
     const enDiagnostico = ordenes.filter(o => o.estatus === 'En Diagnóstico' || o.etapa_index == 2).length;
     const enCalidad = ordenes.filter(o => o.estatus === 'Pruebas de Calidad' || o.etapa_index == 4).length;
 
@@ -120,32 +137,57 @@ async function cargarMisOrdenes(nombreTecnico) {
     if (metricDiagnostico) metricDiagnostico.textContent = enDiagnostico;
     if (metricCalidad) metricCalidad.textContent = enCalidad;
 
-    // Renderizar filas dinámicas asignadas a este técnico/ingeniero
+    const hoyLocal = formatearFechaLocalISO(new Date());
+
     tbody.innerHTML = '';
     ordenes.forEach(orden => {
         const etapaActual = orden.etapa_index || orden.estatus;
-        const citaInfo = orden.fecha_cita
-            ? `<small style="display:block; color:#0d9488; font-weight:600; margin-top:2px;"><i class="fa-regular fa-clock"></i> ${orden.fecha_cita} ${orden.hora_cita ? orden.hora_cita.slice(0, 5) : ''}</small>`
-            : '';
+        const fechaAsignada = orden.fecha_cita || orden.fecha || hoyLocal;
+        const horaInicioActual = orden.hora_cita ? orden.hora_cita.slice(0, 5) : '09:00';
+        const horaFinActual = orden.hora_fin ? orden.hora_fin.slice(0, 5) : sumarUnaHora(horaInicioActual);
+
+        const opcionesInicio = HORARIOS_LABORALES_TEC.map(h =>
+            `<option value="${h}" ${horaInicioActual === h ? 'selected' : ''}>${h}</option>`
+        ).join('');
+
+        const opcionesFin = HORARIOS_FIN_TEC.map(h =>
+            `<option value="${h}" ${horaFinActual === h ? 'selected' : ''}>${h}</option>`
+        ).join('');
 
         tbody.innerHTML += `
             <tr>
                 <td>
-                    <strong>#${orden.folio}</strong>
-                    ${citaInfo}
+                    <span class="folio-chip">#${orden.folio}</span>
+                    <small style="display:block; color:#64748b; font-size:0.66rem; margin-top:3px;">
+                        ${fechaAsignada}
+                    </small>
                 </td>
-                <td>${orden.equipo}</td>
-                <td>${orden.falla || orden.diagnostico || 'Sin reporte'}</td>
+                <td style="font-weight: 600; color: #0f172a; max-width: 110px;">${orden.equipo}</td>
+                <td class="falla-cell">${orden.falla || orden.diagnostico || 'Sin reporte'}</td>
                 <td>
-                    <input type="text" class="input-note" id="nota-${orden.id}" value="${orden.notas_tecnicas || ''}" placeholder="Escribir diagnóstico o nota...">
+                    <div style="display:flex; flex-direction:column; gap:3px; width:112px;">
+                        <input type="date" id="fecha-${orden.id}" value="${fechaAsignada}" class="select-status mono-time" style="padding:3px 4px; width:100%;">
+                        <div style="display:flex; align-items:center; gap:2px;">
+                            <select id="inicio-${orden.id}" class="select-status mono-time" style="padding:3px 2px; flex:1;" title="Hora inicio">
+                                ${opcionesInicio}
+                            </select>
+                            <span style="font-size:0.65rem; color:#94a3b8;">-</span>
+                            <select id="fin-${orden.id}" class="select-status mono-time" style="padding:3px 2px; flex:1;" title="Hora fin">
+                                ${opcionesFin}
+                            </select>
+                        </div>
+                    </div>
                 </td>
                 <td>
-                    <select class="select-status" id="estatus-${orden.id}">
-                        <option value="1" ${etapaActual == '1' || orden.estatus === 'Cotización Aprobada' ? 'selected' : ''}>1. Cotización Aprobada</option>
-                        <option value="2" ${etapaActual == '2' || orden.estatus === 'En Diagnóstico' ? 'selected' : ''}>2. En Diagnóstico</option>
-                        <option value="3" ${etapaActual == '3' || orden.estatus === 'En Reparación' || orden.estatus === 'En Proceso' ? 'selected' : ''}>3. En Reparación</option>
-                        <option value="4" ${etapaActual == '4' || orden.estatus === 'Pruebas de Calidad' ? 'selected' : ''}>4. Pruebas de Calidad</option>
-                        <option value="5" ${etapaActual == '5' || orden.estatus === 'Listo para Entrega' || orden.estatus === 'Entregado' ? 'selected' : ''}>5. Listo para Entrega</option>
+                    <input type="text" class="input-note" id="nota-${orden.id}" value="${orden.notas_tecnicas || ''}" placeholder="Diagnóstico...">
+                </td>
+                <td>
+                    <select class="select-status" id="estatus-${orden.id}" style="max-width: 118px;">
+                        <option value="1" ${etapaActual == '1' || orden.estatus === 'Cotización Aprobada' ? 'selected' : ''}>1. Cotización</option>
+                        <option value="2" ${etapaActual == '2' || orden.estatus === 'En Diagnóstico' ? 'selected' : ''}>2. Diagnóstico</option>
+                        <option value="3" ${etapaActual == '3' || orden.estatus === 'En Reparación' || orden.estatus === 'En Proceso' ? 'selected' : ''}>3. Reparación</option>
+                        <option value="4" ${etapaActual == '4' || orden.estatus === 'Pruebas de Calidad' ? 'selected' : ''}>4. Calidad</option>
+                        <option value="5" ${etapaActual == '5' || orden.estatus === 'Listo para Entrega' || orden.estatus === 'Entregado' ? 'selected' : ''}>5. Listo Entrega</option>
                     </select>
                 </td>
                 <td style="text-align: center;">
@@ -158,10 +200,38 @@ async function cargarMisOrdenes(nombreTecnico) {
     });
 }
 
-// Función para actualizar la orden en Supabase y registrar el movimiento en historial_orden
 async function guardarCambiosOrden(idOrden, folioOrden) {
     const nuevaNota = document.getElementById(`nota-${idOrden}`).value.trim();
     const etapaSeleccionada = parseInt(document.getElementById(`estatus-${idOrden}`).value, 10);
+    const nuevaFecha = document.getElementById(`fecha-${idOrden}`).value;
+    const horaInicio = document.getElementById(`inicio-${idOrden}`).value;
+    const horaFin = document.getElementById(`fin-${idOrden}`).value;
+
+    const minInicio = horaAMinutos(horaInicio);
+    const minFin = horaAMinutos(horaFin);
+
+    if (minFin <= minInicio) {
+        alert('La hora de finalización debe ser mayor a la hora de inicio.');
+        return;
+    }
+
+    const choquePropio = misOrdenesAgenda.find(o => {
+        if (String(o.id) === String(idOrden)) return false;
+        if ((o.estatus || '').toLowerCase() === 'entregado') return false;
+        const fechaOrd = o.fecha_cita || o.fecha;
+        if (fechaOrd !== nuevaFecha) return false;
+
+        const oIni = horaAMinutos(o.hora_cita);
+        const oFin = o.hora_fin ? horaAMinutos(o.hora_fin) : (oIni + 60);
+        return minInicio < oFin && minFin > oIni;
+    });
+
+    if (choquePropio) {
+        const continuar = confirm(
+            `⚠️ Ese horario se cruza con el folio #${choquePropio.folio} (${choquePropio.equipo}).\n¿Deseas guardarlo de todas formas?`
+        );
+        if (!continuar) return;
+    }
 
     const mapaEstatus = {
         1: 'Cotización Aprobada',
@@ -178,7 +248,10 @@ async function guardarCambiosOrden(idOrden, folioOrden) {
         .update({
             notas_tecnicas: nuevaNota,
             estatus: textoEstatus,
-            etapa_index: etapaSeleccionada
+            etapa_index: etapaSeleccionada,
+            fecha_cita: nuevaFecha,
+            hora_cita: horaInicio,
+            hora_fin: horaFin
         })
         .eq('id', idOrden);
 
@@ -193,17 +266,21 @@ async function guardarCambiosOrden(idOrden, folioOrden) {
         .insert([{
             folio: String(folioOrden),
             usuario: usuarioTecnico,
-            accion: `Estatus actualizado a: ${textoEstatus}`,
-            detalle: nuevaNota ? `Nota técnica: ${nuevaNota}` : 'Actualización de etapa sin notas adicionales'
+            accion: `Estatus: ${textoEstatus} | Horario: ${horaInicio} - ${horaFin}`,
+            detalle: nuevaNota ? `Nota técnica: ${nuevaNota}` : `Bloque agendado para el ${nuevaFecha} de ${horaInicio} a ${horaFin}`
         }]);
 
-    alert('¡Estado, notas e historial actualizados correctamente!');
+    alert('¡Horario, estado y notas actualizados correctamente!');
     await cargarMisOrdenes(usuarioTecnico);
 }
 
-// Obtener los 6 días (Lunes a Sábado) de la semana seleccionada
 function obtenerDiasSemanaLunesASabado(fechaReferencia) {
-    const copia = new Date(fechaReferencia);
+    const copia = new Date(
+        fechaReferencia.getFullYear(),
+        fechaReferencia.getMonth(),
+        fechaReferencia.getDate(),
+        12, 0, 0
+    );
     const diaSemana = copia.getDay();
     const diffALunes = diaSemana === 0 ? -6 : 1 - diaSemana;
     copia.setDate(copia.getDate() + diffALunes);
@@ -212,9 +289,8 @@ function obtenerDiasSemanaLunesASabado(fechaReferencia) {
     const dias = [];
 
     for (let i = 0; i < 6; i++) {
-        const d = new Date(copia);
-        d.setDate(copia.getDate() + i);
-        const iso = d.toISOString().split('T')[0];
+        const d = new Date(copia.getFullYear(), copia.getMonth(), copia.getDate() + i, 12, 0, 0);
+        const iso = formatearFechaLocalISO(d);
         const diaNum = d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' });
         dias.push({
             nombre: nombresDias[i],
@@ -225,7 +301,6 @@ function obtenerDiasSemanaLunesASabado(fechaReferencia) {
     return dias;
 }
 
-// Renderizar el calendario semanal en la columna derecha
 function renderizarCalendarioPersonalTecnico() {
     const thead = document.getElementById('encabezadoSemanaTecnico');
     const tbody = document.getElementById('cuerpoSemanaTecnico');
@@ -234,17 +309,17 @@ function renderizarCalendarioPersonalTecnico() {
     if (!thead || !tbody) return;
 
     const diasSemana = obtenerDiasSemanaLunesASabado(fechaBaseSemanaTec);
-    const hoyISO = new Date().toISOString().split('T')[0];
+    const hoyISO = formatearFechaLocalISO(new Date());
 
     if (rangoTexto) {
         rangoTexto.textContent = `${diasSemana[0].etiqueta} - ${diasSemana[5].etiqueta}`;
     }
 
-    thead.innerHTML = '<th style="width: 65px; background: #f1f5f9;">Hora</th>' +
+    thead.innerHTML = '<th style="width: 55px; background: #f8fafc;">Hora</th>' +
         diasSemana.map(dia => {
             const esHoy = dia.iso === hoyISO;
-            const bg = esHoy ? '#ccfbf1' : '#f1f5f9';
-            const color = esHoy ? '#0f766e' : '#334155';
+            const bg = esHoy ? '#dbeafe' : '#f8fafc';
+            const color = esHoy ? '#1d4ed8' : '#334155';
             return `<th style="background: ${bg}; color: ${color};">${dia.etiqueta}</th>`;
         }).join('');
 
@@ -252,35 +327,46 @@ function renderizarCalendarioPersonalTecnico() {
     let totalOcupadas = 0;
 
     tbody.innerHTML = HORARIOS_LABORALES_TEC.map(hora => {
+        const slotInicioMin = horaAMinutos(hora);
+
         const celdas = diasSemana.map(dia => {
             const ordenEnSlot = misOrdenesAgenda.find(o => {
                 const fechaOrd = o.fecha_cita || o.fecha;
-                const horaOrd = o.hora_cita || '';
                 const activa = (o.estatus || '').toLowerCase() !== 'entregado';
-                return fechaOrd === dia.iso && horaOrd.startsWith(hora) && activa;
+                if (!activa || fechaOrd !== dia.iso || !o.hora_cita) return false;
+
+                const ordInicioMin = horaAMinutos(o.hora_cita);
+                const ordFinMin = o.hora_fin ? horaAMinutos(o.hora_fin) : (ordInicioMin + 60);
+
+                return slotInicioMin >= ordInicioMin && slotInicioMin < ordFinMin;
             });
 
             if (ordenEnSlot) {
                 totalOcupadas++;
+                const rangoStr = ordenEnSlot.hora_fin
+                    ? `${ordenEnSlot.hora_cita.slice(0, 5)}-${ordenEnSlot.hora_fin.slice(0, 5)}`
+                    : ordenEnSlot.hora_cita.slice(0, 5);
+
                 return `
-                    <td style="background: #fef2f2; color: #991b1b;">
-                        <strong style="display: block; font-size: 0.72rem;">#${ordenEnSlot.folio}</strong>
-                        <span style="display: block; font-size: 0.68rem; color: #7f1d1d;">${ordenEnSlot.equipo}</span>
+                    <td style="background: #eff6ff; color: #1e3a8a; border-color: #bfdbfe;">
+                        <strong class="mono-time" style="display: block; color: #1d4ed8;">#${ordenEnSlot.folio}</strong>
+                        <span style="display: block; font-size: 0.64rem; color: #1e40af; font-weight: 600;">${ordenEnSlot.equipo}</span>
+                        <small class="mono-time" style="display: block; font-size: 0.6rem; color: #3b82f6;">${rangoStr}</small>
                     </td>
                 `;
             }
 
             totalLibres++;
             return `
-                <td style="background: #f0fdf4; color: #166534;">
-                    <span style="font-weight: 600; font-size: 0.7rem;">Libre</span>
+                <td style="background: #f8fafc; color: #16a34a;">
+                    <span style="font-weight: 600; font-size: 0.68rem;">Libre</span>
                 </td>
             `;
         }).join('');
 
         return `
             <tr>
-                <td style="font-weight: 700; background: #f8fafc; color: #334155;">${hora}</td>
+                <td class="mono-time" style="font-weight: 700; background: #f8fafc; color: #475569;">${hora}</td>
                 ${celdas}
             </tr>
         `;

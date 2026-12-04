@@ -11,7 +11,9 @@
     <!-- Hoja de Estilos Independiente -->
     <link rel="stylesheet" href="cliente-styles.css">
     
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -20,7 +22,7 @@
     <header class="topbar-custom">
         <div class="logo-container" style="display: flex; align-items: center; gap: 12px;">
             <img src="logo-repairflow.png" alt="RepairFlow Logo">
-            <span style="font-size: 12px; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
+            <span style="font-size: 0.76rem; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
         </div>
         <a href="index.html" class="btn-portal">
             <i class="fa-solid fa-user-lock"></i> Acceso de Personal
@@ -50,61 +52,63 @@
                     <i class="fa-solid fa-list-check"></i> ¿Cómo realizar tu consulta?
                 </div>
                 
-                <div class="step-item">
-                    <div class="step-icon"><i class="fa-solid fa-receipt"></i></div>
-                    <div class="step-text">
-                        <h4>1. Ubica tu comprobante</h4>
-                        <p>Encuentra tu folio en tu comprobante físico o correo asignado.</p>
+                <div class="steps-grid">
+                    <div class="step-item">
+                        <div class="step-icon"><i class="fa-solid fa-receipt"></i></div>
+                        <div class="step-text">
+                            <h4>1. Ubica tu comprobante</h4>
+                            <p>Encuentra tu folio en tu ticket físico o correo asignado.</p>
+                        </div>
                     </div>
-                </div>
 
-                <div class="step-item">
-                    <div class="step-icon"><i class="fa-solid fa-keyboard"></i></div>
-                    <div class="step-text">
-                        <h4>2. Ingresa el código</h4>
-                        <p>Escribe tu folio en la casilla lateral (ej. <strong>202938</strong>).</p>
+                    <div class="step-item">
+                        <div class="step-icon"><i class="fa-solid fa-keyboard"></i></div>
+                        <div class="step-text">
+                            <h4>2. Ingresa el código</h4>
+                            <p>Escribe tu folio en la casilla lateral (ej. <strong class="mono-text">202938</strong>).</p>
+                        </div>
                     </div>
-                </div>
 
-                <div class="step-item">
-                    <div class="step-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
-                    <div class="step-text">
-                        <h4>3. Revisa el avance</h4>
-                        <p>Haz clic en 'Consultar Estado' para conocer los detalles del servicio.</p>
+                    <div class="step-item">
+                        <div class="step-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+                        <div class="step-text">
+                            <h4>3. Revisa el avance</h4>
+                            <p>Haz clic en <strong>Consultar Estado</strong> para ver los detalles.</p>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- PREGUNTAS FRECUENTES -->
+            <!-- PREGUNTAS FRECUENTES (ACORDEÓN DESPLEGABLE) -->
             <div class="card-custom">
                 <div class="section-title">
                     <i class="fa-solid fa-circle-question"></i> Preguntas Frecuentes
                 </div>
                 
-                <div class="faq-item">
-                    <p class="faq-question">¿Dónde encuentro mi número de folio?</p>
-                    <p class="faq-answer">Se encuentra impreso en la parte superior derecha de tu ticket físico o en el correo de recepción de tu equipo.</p>
-                </div>
+                <details class="faq-accordion" open>
+                    <summary class="faq-question">¿Dónde encuentro mi número de folio?</summary>
+                    <p class="faq-answer">Se encuentra impreso en la parte superior de tu ticket físico o en el correo de recepción de tu equipo.</p>
+                </details>
 
-                <div class="faq-item">
-                    <p class="faq-question">¿Cuánto tarda la actualización del estado?</p>
+                <details class="faq-accordion">
+                    <summary class="faq-question">¿Cuánto tarda la actualización del estado?</summary>
                     <p class="faq-answer">Los técnicos actualizan el sistema inmediatamente después de cada prueba o cambio de refacción realizado.</p>
-                </div>
+                </details>
 
-                <div class="faq-item">
-                    <p class="faq-question">¿Puedo pasar a recoger mi equipo al ver "Listo para Entrega"?</p>
+                <details class="faq-accordion">
+                    <summary class="faq-question">¿Puedo pasar a recoger mi equipo al ver "Listo para Entrega"?</summary>
                     <p class="faq-answer">¡Sí! En cuanto veas el estado final, puedes acudir al taller en el horario de atención habitual.</p>
-                </div>
+                </details>
 
-                <div class="faq-item">
-                    <p class="faq-question">¿Qué pasa si pierdo mi ticket o folio de seguimiento?</p>
+                <details class="faq-accordion">
+                    <summary class="faq-question">¿Qué pasa si pierdo mi ticket o folio de seguimiento?</summary>
                     <p class="faq-answer">Puedes ponerte en contacto con soporte proporcionando tu identificación y los datos registrados al ingresar el equipo.</p>
-                </div>
+                </details>
 
-                <div class="faq-item">
-                    <p class="faq-question">¿Las reparaciones cuentan con garantía?</p>
+                <details class="faq-accordion">
+                    <summary class="faq-question">¿Las reparaciones cuentan con garantía?</summary>
                     <p class="faq-answer">Sí, todos nuestros servicios técnicos incluyen garantía válida presentando tu nota o número de folio.</p>
-                </div>
+                </details>
             </div>
 
         </section>
@@ -124,7 +128,7 @@
                     <button type="button" class="btn-search" id="btnBuscar" style="flex: 2; margin-top: 0;">
                         <i class="fa-solid fa-magnifying-glass"></i> Consultar Estado
                     </button>
-                    <button type="button" id="btnLimpiar" style="flex: 1; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background 0.15s ease;" onmouseover="this.style.background='#e2e8f0'" onmouseout="this.style.background='#f1f5f9'">
+                    <button type="button" id="btnLimpiar" class="btn-clear">
                         <i class="fa-solid fa-eraser"></i> Limpiar
                     </button>
                 </div>
@@ -133,8 +137,8 @@
                 <div id="statusResult" class="status-result">
                     <div class="result-header">
                         <div>
-                            <span style="font-size: 11px; color: #64748b; display: block;">Folio de Servicio:</span>
-                            <span style="font-weight: 700; color: #0f172a; font-size: 1.05rem;" id="resFolio">-</span>
+                            <span style="font-size: 0.72rem; color: #64748b; display: block;">Folio de Servicio:</span>
+                            <span class="folio-result-chip" id="resFolio">-</span>
                         </div>
                         <span class="status-badge" id="resEstado">-</span>
                     </div>
@@ -169,12 +173,19 @@
                     </table>
                 </div>
 
-                <!-- BLOQUE DE SOPORTE -->
+                <!-- BLOQUE DE SOPORTE CON ENLACE DIRECTO A GMAIL -->
                 <div class="support-card">
                     <h4><i class="fa-solid fa-headset" style="color: #0d9488;"></i> Atención y Soporte</h4>
                     <div class="support-detail">
                         <i class="fa-solid fa-envelope" style="color: #0d9488;"></i>
-                        <span>Correo: <a href="mailto:verenice6975@tectijuana.edu.mx">verenice6975@tectijuana.edu.mx</a></span>
+                        <span>Correo: 
+                            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=Verenice6975@gmail.com&su=Consulta%20de%20Orden%20-%20RepairFlow" 
+                               target="_blank" 
+                               rel="noopener noreferrer"
+                               title="Enviar correo desde Gmail">
+                               Verenice6975@gmail.com
+                            </a>
+                        </span>
                     </div>
                     <div class="support-detail">
                         <i class="fa-solid fa-clock" style="color: #0d9488;"></i>

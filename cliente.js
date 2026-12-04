@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const estadoInfo = estadosFlujo[etapaActualIndex] || estadosFlujo[estadosFlujo.length - 1];
 
       // Actualizar la interfaz con los datos reales de la BD
-      document.getElementById('resFolio').textContent = orden.folio;
+      document.getElementById('resFolio').textContent = `#${orden.folio}`;
       document.getElementById('resEstado').textContent = yaEntregado
         ? 'Equipo Entregado'
         : (orden.estatus && orden.estatus !== 'Recibido' ? orden.estatus : estadoInfo.estado);
@@ -97,8 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
           tr.style.backgroundColor = '#f0fdf4';
           statusBadge = '<span style="color: #16a34a; font-weight: 600;"><i class="fa-solid fa-circle-check"></i> Completado</span>';
         } else if (index === etapaActualIndex) {
-          tr.style.backgroundColor = '#f0f9ff';
-          statusBadge = '<span style="color: #18818f; font-weight: 700;"><i class="fa-solid fa-spinner fa-spin"></i> En Curso (Actual)</span>';
+          tr.style.backgroundColor = '#f0fdfa';
+          statusBadge = '<span style="color: #0d9488; font-weight: 700;"><i class="fa-solid fa-spinner fa-spin"></i> En Curso (Actual)</span>';
         } else {
           tr.style.backgroundColor = '#ffffff';
           statusBadge = '<span style="color: #94a3b8;"><i class="fa-regular fa-circle"></i> Pendiente</span>';

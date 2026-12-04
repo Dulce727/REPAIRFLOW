@@ -8,183 +8,728 @@
     <!-- Favicon de Digital Processes -->
     <link rel="icon" type="image/jpeg" href="logo-digitalprocesses.jpeg">
     
-    <link rel="stylesheet" href="dashboard-styles.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
-        body {
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background-color: #f8fafc;
-            color: #334155;
-            font-size: 13px;
-            margin: 0;
-            padding: 0;
+        :root {
+            --rec-primary: #059669;
+            --rec-primary-hover: #047857;
+            --rec-accent: #0d9488;
+            --rec-soft: #ecfdf5;
+            --rec-border: #a7f3d0;
+            --bg-main: #f1f5f9;
+            --text-dark: #0f172a;
+            --text-muted: #475569;
+            --border-light: #e2e8f0;
         }
 
-        /* Topbar Compacta */
+        * {
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            font-size: 14px;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mono-text {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Topbar con acento Verde Esmeralda */
         .topbar-custom {
             background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 8px 16px;
+            border-top: 3px solid var(--rec-primary);
+            border-bottom: 1px solid var(--border-light);
+            padding: 10px 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+            position: sticky;
+            top: 0;
+            z-index: 100;
         }
 
         .user-badge-custom {
-            background: #f0fdf4;
-            color: #166534;
-            border: 1px solid #bbf7d0;
-            font-size: 12px;
-            font-weight: 500;
-            padding: 5px 12px;
-            border-radius: 20px;
+            background: var(--rec-soft);
+            color: #065f46;
+            border: 1px solid var(--rec-border);
+            font-size: 0.76rem;
+            font-weight: 700;
+            padding: 5px 13px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
 
-        /* Cards y Layout */
+        .btn-logout-custom {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 6px 13px;
+            border-radius: 7px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-logout-custom:hover {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        /* LAYOUT CON MENÚ LATERAL */
+        .app-shell {
+            display: flex;
+            flex: 1;
+            width: 100%;
+            min-height: calc(100vh - 95px);
+        }
+
+        .sidebar-recepcion {
+            width: 245px;
+            background: #ffffff;
+            border-right: 1px solid var(--border-light);
+            padding: 18px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-label {
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #94a3b8;
+            padding: 4px 10px 8px;
+        }
+
+        .nav-tab-btn {
+            width: 100%;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 9px;
+            padding: 11px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.83rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.18s ease;
+        }
+
+        .nav-tab-btn:hover {
+            background: #f8fafc;
+            color: var(--text-dark);
+        }
+
+        .nav-tab-btn.active {
+            background: var(--rec-soft);
+            color: #065f46;
+            border-color: var(--rec-border);
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.08);
+        }
+
+        .nav-tab-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-tab-left i {
+            width: 18px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #64748b;
+        }
+
+        .nav-tab-btn.active .nav-tab-left i {
+            color: var(--rec-primary);
+        }
+
+        .nav-pill-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .nav-tab-btn.active .nav-pill-count {
+            background: var(--rec-primary);
+            color: #ffffff;
+        }
+
+        .sidebar-tip {
+            margin-top: auto;
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: 9px;
+            padding: 12px;
+            font-size: 0.74rem;
+            color: #64748b;
+            line-height: 1.45;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 20px 24px;
+            min-width: 0;
+        }
+
+        .tab-panel {
+            display: none;
+            animation: fadeInTab 0.2s ease;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        @keyframes fadeInTab {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards con borde superior degradado */
         .card-custom {
             background: #ffffff;
-            border-radius: 8px;
-            border: 1px solid #e2e8f0;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+            padding: 20px 22px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-custom::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3.5px;
+            background: linear-gradient(90deg, var(--rec-primary), var(--rec-accent));
         }
 
         .card-header-custom {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            font-size: 14px;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 1.05rem;
             font-weight: 700;
-            color: #0f172a;
-            padding-bottom: 10px;
+            color: var(--text-dark);
+            padding-bottom: 12px;
             border-bottom: 1px solid #f1f5f9;
-            margin-bottom: 14px;
+            margin-bottom: 16px;
+            letter-spacing: -0.01em;
         }
 
         .header-title-group {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 9px;
         }
 
         .section-title {
-            font-size: 11px;
-            font-weight: 700;
+            font-size: 0.73rem;
+            font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: #0d9488;
+            color: var(--rec-primary);
             margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Tarjetas resumen financiero */
+        .saldos-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .saldo-kpi-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 13px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .saldo-kpi-card span {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .saldo-kpi-card strong {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 800;
         }
 
         /* Inputs y Selects */
         .form-group-custom {
-            margin-bottom: 10px;
+            margin-bottom: 11px;
         }
 
         .form-group-custom label {
             display: block;
-            font-size: 11.5px;
+            font-size: 0.78rem;
             font-weight: 600;
-            color: #475569;
-            margin-bottom: 3px;
+            color: var(--text-muted);
+            margin-bottom: 4px;
         }
 
         .form-control-custom {
             width: 100%;
-            padding: 6px 9px;
-            font-size: 12.5px;
+            padding: 8px 11px;
+            font-size: 0.84rem;
             color: #1e293b;
-            background-color: #ffffff;
+            background-color: #f8fafc;
             border: 1px solid #cbd5e1;
-            border-radius: 6px;
+            border-radius: 7px;
             transition: all 0.15s ease-in-out;
-            box-sizing: border-box;
         }
 
         .form-control-custom:focus {
             outline: none;
-            border-color: #0d9488;
-            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.1);
+            background-color: #ffffff;
+            border-color: var(--rec-primary);
+            box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
         }
 
         /* Botones */
         .btn-custom-primary {
-            background-color: #0d9488;
+            background-color: var(--rec-primary);
             color: #ffffff;
             border: none;
-            font-size: 12px;
+            font-size: 0.82rem;
             font-weight: 600;
-            padding: 7px 14px;
-            border-radius: 6px;
+            padding: 9px 16px;
+            border-radius: 7px;
             cursor: pointer;
-            transition: background 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22);
+            transition: all 0.18s ease;
         }
 
         .btn-custom-primary:hover {
-            background-color: #0f766e;
+            background-color: var(--rec-primary-hover);
+            transform: translateY(-1px);
         }
 
         .btn-custom-secondary {
-            background-color: #f1f5f9;
-            color: #475569;
+            background-color: #f8fafc;
+            color: #334155;
             border: 1px solid #cbd5e1;
-            font-size: 12px;
-            font-weight: 500;
-            padding: 7px 12px;
-            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 8px 13px;
+            border-radius: 7px;
             cursor: pointer;
             text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.15s ease;
         }
 
         .btn-custom-secondary:hover {
-            background-color: #e2e8f0;
+            background-color: var(--rec-soft);
+            border-color: var(--rec-border);
+            color: var(--rec-primary);
+        }
+
+        .btn-whatsapp-mini {
+            background-color: #ecfdf5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 5px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn-whatsapp-mini:hover {
+            background-color: #10b981;
+            color: #ffffff;
+            border-color: #10b981;
+        }
+
+        .btn-abandono-mini {
+            background-color: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 5px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .btn-abandono-mini:hover {
+            background-color: #dc2626;
+            color: #ffffff;
         }
 
         /* Tabla estilizada */
         .table-custom {
             width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-            font-size: 12px;
+            border-collapse: collapse;
+            font-size: 0.81rem;
         }
 
         .table-custom th {
             background-color: #f8fafc;
-            color: #64748b;
-            font-weight: 600;
-            font-size: 11px;
+            color: #475569;
+            font-weight: 700;
+            font-size: 0.71rem;
             text-transform: uppercase;
-            padding: 8px 10px;
-            border-bottom: 1px solid #e2e8f0;
+            letter-spacing: 0.03em;
+            padding: 10px 11px;
+            border-bottom: 1px solid var(--border-light);
             text-align: left;
+            white-space: nowrap;
         }
 
         .table-custom td {
-            padding: 8px 10px;
+            padding: 10px 11px;
             border-bottom: 1px solid #f1f5f9;
             color: #334155;
+            vertical-align: middle;
+        }
+
+        .table-custom tr:hover td {
+            background-color: #f8fafc;
         }
 
         .badge-success {
-            background: #dcfce7;
-            color: #15803d;
-            font-size: 10.5px;
-            font-weight: 600;
-            padding: 2px 8px;
-            border-radius: 12px;
+            background: var(--rec-soft);
+            color: #047857;
+            border: 1px solid var(--rec-border);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
             display: inline-flex;
             align-items: center;
             gap: 4px;
+            white-space: nowrap;
+        }
+
+        .badge-pending {
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .badge-danger {
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        /* =========================================================
+           MODAL MODERNO DE ABONO EN CAJA Y CONFIRMACIÓN
+           ========================================================= */
+        .modal-backdrop-custom {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            z-index: 2500;
+            padding: 16px;
+            animation: fadeInModal 0.18s ease;
+        }
+
+        @keyframes fadeInModal {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-abono-box {
+            background: #ffffff;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 16px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.22);
+            overflow: hidden;
+            animation: popUpModal 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes popUpModal {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-abono-header {
+            background: linear-gradient(135deg, #065f46, #059669);
+            color: #ffffff;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-abono-close {
+            background: rgba(255, 255, 255, 0.16);
+            border: none;
+            color: #ffffff;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s;
+        }
+
+        .modal-abono-close:hover {
+            background: rgba(255, 255, 255, 0.28);
+        }
+
+        .modal-abono-body {
+            padding: 18px 20px;
+        }
+
+        .abono-summary-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .abono-summary-item {
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            padding: 9px 10px;
+            text-align: center;
+        }
+
+        .abono-summary-item span {
+            display: block;
+            font-size: 0.67rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+
+        .abono-summary-item strong {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.98rem;
+            font-weight: 800;
+        }
+
+        .quick-amount-chips {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .chip-monto-btn {
+            flex: 1;
+            background: #ecfdf5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .chip-monto-btn:hover {
+            background: #059669;
+            color: #ffffff;
+            border-color: #059669;
+        }
+
+        .input-monto-hero-wrap {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .input-monto-hero-wrap .currency-prefix {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #059669;
+        }
+
+        .input-monto-hero {
+            width: 100%;
+            padding: 11px 14px 11px 34px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #0f172a;
+            background: #f8fafc;
+            border: 2px solid #cbd5e1;
+            border-radius: 10px;
+            transition: all 0.15s ease;
+        }
+
+        .input-monto-hero:focus {
+            outline: none;
+            background: #ffffff;
+            border-color: #059669;
+            box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.14);
+        }
+
+        .metodo-pills-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .metodo-pill-btn {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 6px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #475569;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+
+        .metodo-pill-btn.selected {
+            background: #ecfdf5;
+            border-color: #059669;
+            color: #065f46;
+            font-weight: 700;
+            box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.12);
+        }
+
+        .preview-saldo-box {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            font-size: 0.8rem;
+        }
+
+        /* =========================================================
+           NOTIFICACIÓN TOAST FLOTANTE
+           ========================================================= */
+        .toast-notification {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: #064e3b;
+            color: #ffffff;
+            border-left: 5px solid #10b981;
+            border-radius: 12px;
+            padding: 14px 18px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+            display: none;
+            align-items: flex-start;
+            gap: 12px;
+            z-index: 3000;
+            max-width: 360px;
+            animation: slideInToast 0.25s ease;
+        }
+
+        @keyframes slideInToast {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         /* Estilos del Calendario de Disponibilidad */
         .calendar-table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
+            font-size: 0.78rem;
             text-align: center;
         }
 
@@ -192,34 +737,115 @@
             background-color: #f8fafc;
             color: #334155;
             font-weight: 700;
-            font-size: 11.5px;
+            font-size: 0.74rem;
             padding: 9px 8px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border-light);
         }
 
         .calendar-table td {
-            padding: 7px 8px;
-            border: 1px solid #e2e8f0;
+            padding: 8px 8px;
+            border: 1px solid var(--border-light);
             vertical-align: middle;
         }
 
         .slot-disponible {
-            background-color: #f0fdf4;
-            color: #166534;
+            background-color: #ecfdf5;
+            color: #047857;
             cursor: pointer;
-            font-weight: 600;
-            font-size: 11.5px;
+            font-weight: 700;
+            font-size: 0.75rem;
             transition: background-color 0.15s ease;
         }
 
         .slot-disponible:hover {
-            background-color: #dcfce7;
+            background-color: #d1fae5;
         }
 
         .slot-ocupado {
             background-color: #fef2f2;
             color: #991b1b;
-            font-size: 11px;
+            font-size: 0.74rem;
+        }
+
+        footer {
+            width: 100%;
+            background: #ffffff;
+            border-top: 1px solid var(--border-light);
+            padding: 11px 24px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        @media (max-width: 900px) {
+            .app-shell {
+                flex-direction: column;
+            }
+            .sidebar-recepcion {
+                width: 100%;
+                flex-direction: row;
+                overflow-x: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-light);
+                padding: 10px 14px;
+            }
+            .sidebar-label, .sidebar-tip {
+                display: none;
+            }
+            .nav-tab-btn {
+                width: auto;
+                white-space: nowrap;
+            }
+            .saldos-kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* =========================================================
+           ESTILOS DE IMPRESIÓN (1 SOLO TICKET EN 1 SOLA PÁGINA)
+           ========================================================= */
+        @media print {
+            @page {
+                margin: 8mm;
+            }
+
+            header,
+            .app-shell,
+            footer,
+            #modalAbonoCaja,
+            #modalAbandonoCaja,
+            #toastRecepcion {
+                display: none !important;
+            }
+
+            body {
+                background: #ffffff !important;
+                min-height: auto !important;
+            }
+
+            #modalTicket {
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                background: transparent !important;
+                display: block !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            #contenidoTicket {
+                margin: 0 auto !important;
+                padding: 12px !important;
+                box-shadow: none !important;
+                border: 1px dashed #94a3b8 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            #contenidoTicket button,
+            .no-print {
+                display: none !important;
+            }
         }
     </style>
 </head>
@@ -228,247 +854,609 @@
     <!-- Encabezado Superior -->
     <header class="topbar-custom">
         <div class="brand-info" style="display: flex; align-items: center; gap: 12px;">
-            <img src="logo-repairflow.png" alt="RepairFlow Logo" style="height: 28px;">
-            <span style="font-size: 11px; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
+            <img src="logo-repairflow.png" alt="RepairFlow Logo" style="height: 34px;">
+            <span style="font-size: 0.76rem; color: #64748b; font-style: italic;">"El flujo perfecto para tus reparaciones"</span>
         </div>
         <div style="display: flex; align-items: center; gap: 10px;">
-            <span class="user-badge-custom"><i class="fa-solid fa-headset"></i> Módulo Recepción / Caja</span>
-            <a href="index.html" class="btn-custom-secondary" style="color: #dc2626; border-color: #fca5a5; background: #fff5f5;">
+            <span class="user-badge-custom"><i class="fa-solid fa-headset"></i> <span id="userNameRecepcion">Módulo Recepción / Caja</span></span>
+            <a href="index.html" class="btn-logout-custom" id="btnLogoutRecepcion">
                 <i class="fa-solid fa-right-from-bracket"></i> Salir
             </a>
         </div>
     </header>
 
-    <!-- Área de Trabajo de Ancho Completo -->
-    <main style="width: 100%; max-width: 100%; margin: 12px 0; padding: 0 14px; box-sizing: border-box;">
-        <div style="display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 14px; align-items: start;">
+    <!-- CONTENEDOR PRINCIPAL CON MENÚ LATERAL -->
+    <div class="app-shell">
+        
+        <!-- MENÚ LATERAL DE NAVEGACIÓN -->
+        <aside class="sidebar-recepcion">
+            <div class="sidebar-label">Operaciones</div>
             
-            <!-- FORMULARIO DE RECEPCIÓN -->
-            <div class="card-custom">
-                <div class="card-header-custom">
-                    <div class="header-title-group">
-                        <i class="fa-solid fa-cash-register" style="color: #0d9488;"></i>
-                        <span>Recepción de Equipo</span>
-                    </div>
-                </div>
+            <button type="button" class="nav-tab-btn active" data-tab="tab-recepcion" onclick="cambiarPestanaRecepcion('tab-recepcion')">
+                <span class="nav-tab-left">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Nueva Recepción</span>
+                </span>
+            </button>
 
-                <form id="form-nueva-recepcion">
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                        
-                        <!-- Datos del Cliente -->
-                        <div>
-                            <div class="section-title">Datos del Cliente</div>
-                            <div class="form-group-custom">
-                                <label for="cliente-nombre">Nombre Completo *</label>
-                                <input type="text" id="cliente-nombre" class="form-control-custom" placeholder="Ej. Ana Hernández" required>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="cliente-telefono">Teléfono / WhatsApp *</label>
-                                <input type="tel" id="cliente-telefono" class="form-control-custom" placeholder="Ej. 6631237145" required>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="cliente-correo">Correo Electrónico</label>
-                                <input type="email" id="cliente-correo" class="form-control-custom" placeholder="correo@ejemplo.com">
-                            </div>
+            <button type="button" class="nav-tab-btn" data-tab="tab-saldos" onclick="cambiarPestanaRecepcion('tab-saldos')">
+                <span class="nav-tab-left">
+                    <i class="fa-solid fa-money-bill-transfer"></i>
+                    <span>Control de Saldos</span>
+                </span>
+            </button>
+
+            <button type="button" class="nav-tab-btn" data-tab="tab-entregas" onclick="cambiarPestanaRecepcion('tab-entregas')">
+                <span class="nav-tab-left">
+                    <i class="fa-solid fa-box-open"></i>
+                    <span>Entregas y Caja</span>
+                </span>
+                <span class="nav-pill-count" id="badgeContadorEntregas">0</span>
+            </button>
+
+            <button type="button" class="nav-tab-btn" data-tab="tab-calendario" onclick="cambiarPestanaRecepcion('tab-calendario')">
+                <span class="nav-tab-left">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Agenda Técnicos</span>
+                </span>
+            </button>
+
+            <button type="button" class="nav-tab-btn" data-tab="tab-corte-caja" onclick="cambiarPestanaRecepcion('tab-corte-caja')">
+                <span class="nav-tab-left">
+                    <i class="fa-solid fa-vault"></i>
+                    <span>Corte de Caja</span>
+                </span>
+            </button>
+
+            <div class="sidebar-tip">
+                <strong style="color: #0f172a; display: block; margin-bottom: 4px;">
+                    <i class="fa-solid fa-shield-halved" style="color: #059669;"></i> Control de Resguardo
+                </strong>
+                En <strong>Entregas y Caja</strong> envía recordatorios por WhatsApp y controla los días en espera de cada equipo (30+ días aplica almacenaje).
+            </div>
+        </aside>
+
+        <!-- ÁREA DE CONTENIDO POR PESTAÑAS -->
+        <main class="content-area">
+
+            <!-- PESTAÑA 1: FORMULARIO DE RECEPCIÓN -->
+            <div id="tab-recepcion" class="tab-panel active">
+                <div class="card-custom">
+                    <div class="card-header-custom">
+                        <div class="header-title-group">
+                            <i class="fa-solid fa-cash-register" style="color: #059669;"></i>
+                            <span>Recepción de Equipo</span>
                         </div>
-
-                        <!-- Datos del Dispositivo -->
-                        <div>
-                            <div class="section-title">Datos del Dispositivo</div>
-                            <div class="form-group-custom">
-                                <label for="tipo-dispositivo">Tipo de Equipo *</label>
-                                <select id="tipo-dispositivo" class="form-control-custom" required>
-                                    <option value="">Selecciona una opción...</option>
-                                    <option value="Smartphone">Smartphone / Celular</option>
-                                    <option value="Laptop">Laptop / Notebook</option>
-                                    <option value="Tablet">Tablet / iPad</option>
-                                    <option value="Consola">Consola de Videojuegos</option>
-                                    <option value="PC">PC de Escritorio</option>
-                                </select>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="equipo-marca">Marca y Modelo *</label>
-                                <input type="text" id="equipo-marca" class="form-control-custom" placeholder="Ej. iPhone 13 Pro" required>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="equipo-serie">Número de Serie / IMEI</label>
-                                <input type="text" id="equipo-serie" class="form-control-custom" placeholder="Opcional para garantía">
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="equipo-pass">Contraseña / Patrón</label>
-                                <input type="text" id="equipo-pass" class="form-control-custom" placeholder="PIN o Patrón del equipo">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Diagnóstico e Indicadores -->
-                    <div style="margin-top: 8px; border-top: 1px solid #f1f5f9; padding-top: 10px;">
-                        <div class="section-title">Diagnóstico e Información de Servicio</div>
-                        
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
-                            <div class="form-group-custom">
-                                <label for="falla-reportada">Falla Reportada *</label>
-                                <textarea id="falla-reportada" class="form-control-custom" rows="2" placeholder="Descripción detallada de la falla..." required></textarea>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="observaciones">Observaciones / Estado Físico</label>
-                                <textarea id="observaciones" class="form-control-custom" rows="2" placeholder="Detalles estéticos (rayones, golpes, etc.)"></textarea>
-                            </div>
-                        </div>
-
-                        <!-- Presupuesto, Anticipo y Programación de Agenda -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1.4fr 1.1fr 0.9fr; gap: 10px; margin-top: 4px;">
-                            <div class="form-group-custom">
-                                <label for="costo-estimado">Presupuesto ($) *</label>
-                                <input type="number" id="costo-estimado" class="form-control-custom" placeholder="0.00" step="0.01" required>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="anticipo">Anticipo ($)</label>
-                                <input type="number" id="anticipo" class="form-control-custom" placeholder="0.00" step="0.01">
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="tecnico-asignado">Asignar Técnico / Ing.</label>
-                                <select id="tecnico-asignado" class="form-control-custom">
-                                    <option value="">Cargando ingenieros...</option>
-                                </select>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="fecha-cita">Día Agendado *</label>
-                                <input type="date" id="fecha-cita" class="form-control-custom" required>
-                            </div>
-                            <div class="form-group-custom">
-                                <label for="hora-cita">Hora *</label>
-                                <select id="hora-cita" class="form-control-custom" required>
-                                    <option value="00:00" selected>12:00 AM</option>
-                                    <option value="09:00">09:00 AM</option>
-                                    <option value="10:00">10:00 AM</option>
-                                    <option value="11:00">11:00 AM</option>
-                                    <option value="12:00">12:00 PM</option>
-                                    <option value="13:00">01:00 PM</option>
-                                    <option value="14:00">02:00 PM</option>
-                                    <option value="15:00">03:00 PM</option>
-                                    <option value="16:00">04:00 PM</option>
-                                    <option value="17:00">05:00 PM</option>
-                                    <option value="18:00">06:00 PM</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Botones -->
-                    <div style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px;">
-                        <button type="reset" class="btn-custom-secondary">Limpiar</button>
-                        <button type="submit" class="btn-custom-primary">
-                            <i class="fa-solid fa-print"></i> Registrar e Imprimir Ticket
+                        <button type="button" class="btn-custom-secondary" onclick="cambiarPestanaRecepcion('tab-calendario')" style="font-size: 0.76rem; padding: 6px 11px;">
+                            <i class="fa-solid fa-calendar-check"></i> Ver disponibilidad de técnicos
                         </button>
                     </div>
-                </form>
+
+                    <form id="form-nueva-recepcion">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            
+                            <!-- Datos del Cliente -->
+                            <div>
+                                <div class="section-title"><i class="fa-solid fa-user"></i> Datos del Cliente</div>
+                                <div class="form-group-custom">
+                                    <label for="cliente-nombre">Nombre Completo *</label>
+                                    <input type="text" id="cliente-nombre" class="form-control-custom" placeholder="Ej. Ana Hernández" required>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="cliente-telefono">Teléfono / WhatsApp *</label>
+                                    <input type="tel" id="cliente-telefono" class="form-control-custom" placeholder="Ej. 6631237145" required>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="cliente-correo">Correo Electrónico</label>
+                                    <input type="email" id="cliente-correo" class="form-control-custom" placeholder="correo@ejemplo.com">
+                                </div>
+                            </div>
+
+                            <!-- Datos del Dispositivo -->
+                            <div>
+                                <div class="section-title"><i class="fa-solid fa-laptop-mobile"></i> Datos del Dispositivo</div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                    <div class="form-group-custom">
+                                        <label for="tipo-dispositivo">Tipo de Equipo *</label>
+                                        <select id="tipo-dispositivo" class="form-control-custom" required>
+                                            <option value="">Selecciona una opción...</option>
+                                            <option value="Smartphone">Smartphone / Celular</option>
+                                            <option value="Laptop">Laptop / Notebook</option>
+                                            <option value="Tablet">Tablet / iPad</option>
+                                            <option value="Consola">Consola de Videojuegos</option>
+                                            <option value="PC">PC de Escritorio</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="equipo-marca">Marca y Modelo *</label>
+                                        <input type="text" id="equipo-marca" class="form-control-custom" placeholder="Ej. iPhone 13 Pro" required>
+                                    </div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                    <div class="form-group-custom">
+                                        <label for="equipo-serie">Número de Serie / IMEI</label>
+                                        <input type="text" id="equipo-serie" class="form-control-custom" placeholder="Opcional para garantía">
+                                    </div>
+                                    <div class="form-group-custom">
+                                        <label for="equipo-pass">Contraseña / Patrón</label>
+                                        <input type="text" id="equipo-pass" class="form-control-custom" placeholder="PIN o Patrón del equipo">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Diagnóstico e Indicadores -->
+                        <div style="margin-top: 10px; border-top: 1px solid #f1f5f9; padding-top: 14px;">
+                            <div class="section-title"><i class="fa-solid fa-clipboard-list"></i> Diagnóstico e Información de Servicio</div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div class="form-group-custom">
+                                    <label for="falla-reportada">Falla Reportada *</label>
+                                    <textarea id="falla-reportada" class="form-control-custom" rows="2" placeholder="Descripción detallada de la falla..." required></textarea>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="observaciones">Observaciones / Estado Físico</label>
+                                    <textarea id="observaciones" class="form-control-custom" rows="2" placeholder="Detalles estéticos (rayones, golpes, etc.)"></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Presupuesto, Anticipo, Método de Pago y Programación de Agenda -->
+                            <div style="display: grid; grid-template-columns: 0.9fr 0.9fr 1fr 1.3fr 1fr 0.85fr; gap: 10px; margin-top: 6px;">
+                                <div class="form-group-custom">
+                                    <label for="costo-estimado">Presupuesto ($) *</label>
+                                    <input type="number" id="costo-estimado" class="form-control-custom" placeholder="0.00" step="0.01" required>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="anticipo">Anticipo ($)</label>
+                                    <input type="number" id="anticipo" class="form-control-custom" placeholder="0.00" step="0.01">
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="metodo-pago">Método Pago</label>
+                                    <select id="metodo-pago" class="form-control-custom">
+                                        <option value="Efectivo">Efectivo</option>
+                                        <option value="Tarjeta">Tarjeta POS</option>
+                                        <option value="Transferencia">Transferencia</option>
+                                    </select>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="tecnico-asignado">Asignar Técnico / Ing.</label>
+                                    <select id="tecnico-asignado" class="form-control-custom">
+                                        <option value="">Cargando ingenieros...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="fecha-cita">Día Agendado *</label>
+                                    <input type="date" id="fecha-cita" class="form-control-custom" required>
+                                </div>
+                                <div class="form-group-custom">
+                                    <label for="hora-cita">Hora *</label>
+                                    <select id="hora-cita" class="form-control-custom" required>
+                                        <option value="09:00" selected>09:00 AM</option>
+                                        <option value="10:00">10:00 AM</option>
+                                        <option value="11:00">11:00 AM</option>
+                                        <option value="12:00">12:00 PM</option>
+                                        <option value="13:00">01:00 PM</option>
+                                        <option value="14:00">02:00 PM</option>
+                                        <option value="15:00">03:00 PM</option>
+                                        <option value="16:00">04:00 PM</option>
+                                        <option value="17:00">05:00 PM</option>
+                                        <option value="18:00">06:00 PM</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botones -->
+                        <div style="margin-top: 14px; display: flex; justify-content: flex-end; gap: 10px;">
+                            <button type="reset" class="btn-custom-secondary">Limpiar</button>
+                            <button type="submit" class="btn-custom-primary">
+                                <i class="fa-solid fa-print"></i> Registrar e Imprimir Ticket
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
-            <!-- TABLA DE EQUIPOS LISTOS -->
-            <div class="card-custom">
-                <div class="card-header-custom" style="border-bottom-color: #e2e8f0;">
-                    <div class="header-title-group">
-                        <i class="fa-solid fa-box-open" style="color: #16a34a;"></i>
-                        <span>Equipos Listos para Entrega</span>
+            <!-- PESTAÑA 2: CONTROL DE SALDOS, ANTICIPOS Y RESTANTES -->
+            <div id="tab-saldos" class="tab-panel">
+                <div class="card-custom">
+                    <div class="card-header-custom">
+                        <div class="header-title-group">
+                            <i class="fa-solid fa-money-bill-transfer" style="color: #059669;"></i>
+                            <div>
+                                <span>Control de Anticipos y Saldos por Cobrar</span>
+                                <small style="display: block; font-weight: 400; font-size: 0.76rem; color: #64748b;">
+                                    Busca cualquier orden para revisar el total cotizado, el anticipo entregado, método de pago y cuánto resta por pagar.
+                                </small>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <div style="position: relative; min-width: 260px;">
+                                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 0.8rem;"></i>
+                                <input type="text" id="buscadorSaldosOrden" class="form-control-custom" placeholder="Buscar por folio, cliente o equipo..." style="padding-left: 30px;">
+                            </div>
+                            <select id="filtroEstadoSaldo" class="form-control-custom" style="width: auto;">
+                                <option value="todos">Todas las órdenes</option>
+                                <option value="pendiente" selected>Con saldo pendiente</option>
+                                <option value="liquidado">Liquidadas ($0 restante)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Resumen rápido de saldos -->
+                    <div class="saldos-kpi-grid">
+                        <div class="saldo-kpi-card">
+                            <div>
+                                <span>Total Cotizado (Filtro)</span>
+                                <strong id="kpiSaldosTotal" style="color: #0f172a;">$0.00</strong>
+                            </div>
+                            <i class="fa-solid fa-file-invoice-dollar" style="font-size: 1.3rem; color: #64748b;"></i>
+                        </div>
+                        <div class="saldo-kpi-card" style="background: #ecfdf5; border-color: #a7f3d0;">
+                            <div>
+                                <span style="color: #065f46;">Anticipos / Abonado</span>
+                                <strong id="kpiSaldosAnticipo" style="color: #059669;">$0.00</strong>
+                            </div>
+                            <i class="fa-solid fa-hand-holding-dollar" style="font-size: 1.3rem; color: #059669;"></i>
+                        </div>
+                        <div class="saldo-kpi-card" style="background: #fffbeb; border-color: #fde68a;">
+                            <div>
+                                <span style="color: #92400e;">Restante por Cobrar</span>
+                                <strong id="kpiSaldosRestante" style="color: #d97706;">$0.00</strong>
+                            </div>
+                            <i class="fa-solid fa-coins" style="font-size: 1.3rem; color: #d97706;"></i>
+                        </div>
+                    </div>
+
+                    <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 9px;">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Cliente</th>
+                                    <th>Equipo</th>
+                                    <th>Estatus</th>
+                                    <th>Método</th>
+                                    <th style="text-align: right;">Total</th>
+                                    <th style="text-align: right;">Anticipo</th>
+                                    <th style="text-align: right;">Restante</th>
+                                    <th style="text-align: center;">Abono</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaControlSaldos">
+                                <tr>
+                                    <td colspan="9" style="text-align: center; color: #94a3b8; padding: 20px;">
+                                        Cargando control de saldos...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 3: EQUIPOS LISTOS PARA ENTREGA Y RESGUARDO -->
+            <div id="tab-entregas" class="tab-panel">
+                <div class="card-custom">
+                    <div class="card-header-custom">
+                        <div class="header-title-group">
+                            <i class="fa-solid fa-box-open" style="color: #059669;"></i>
+                            <div>
+                                <span>Equipos Listos para Entrega y Control de Resguardo</span>
+                                <small style="display: block; font-weight: 400; font-size: 0.76rem; color: #64748b;">
+                                    Cobra el saldo final, envía recordatorios por WhatsApp o gestiona equipos rezagados (+30 días aplica almacenaje).
+                                </small>
+                            </div>
+                        </div>
+                        <select id="filtroResguardoEntregas" class="form-control-custom" style="width: auto;">
+                            <option value="activos" selected>Listos para entrega</option>
+                            <option value="rezagados">Rezagados (+15 días)</option>
+                            <option value="abandonados">En Abandono / Almacén</option>
+                        </select>
+                    </div>
+
+                    <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 9px;">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Folio</th>
+                                    <th>Cliente</th>
+                                    <th>Equipo</th>
+                                    <th>Tiempo en Espera</th>
+                                    <th style="text-align: right;">Total</th>
+                                    <th style="text-align: right;">Anticipo</th>
+                                    <th style="text-align: right;">Resta</th>
+                                    <th style="text-align: center;">Recordatorio</th>
+                                    <th style="text-align: center;">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaEquiposEntrega">
+                                <tr>
+                                    <td colspan="9" style="text-align: center; color: #94a3b8; padding: 20px;">
+                                        Cargando equipos listos...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 4: CALENDARIO DE DISPONIBILIDAD Y CARGA DE TRABAJO -->
+            <div id="tab-calendario" class="tab-panel">
+                <section class="card-custom">
+                    <div class="card-header-custom" style="flex-wrap: wrap;">
+                        <div class="header-title-group">
+                            <i class="fa-solid fa-calendar-days" style="color: #059669;"></i>
+                            <div>
+                                <span>Calendario de Disponibilidad y Flujo de Trabajo por Técnico</span>
+                                <small style="display: block; font-weight: 400; font-size: 0.76rem; color: #64748b;">
+                                    Consulta la saturación de cada ingeniero y haz clic en un espacio disponible para agendar.
+                                </small>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button type="button" id="btnDiaAnterior" class="btn-custom-secondary">
+                                <i class="fa-solid fa-chevron-left"></i> Anterior
+                            </button>
+                            <input type="date" id="calendarioFechaFiltro" class="form-control-custom" style="width: auto; font-weight: 700;">
+                            <button type="button" id="btnDiaSiguiente" class="btn-custom-secondary">
+                                Siguiente <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tarjetas Semáforo de Carga Actual -->
+                    <div id="resumenCargaTecnicosRecepcion" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 16px;">
+                    </div>
+
+                    <!-- Tabla de Horarios por Ingeniero / Técnico -->
+                    <div style="overflow-x: auto; border-radius: 9px;">
+                        <table class="calendar-table">
+                            <thead>
+                                <tr id="encabezadoCalendarioTecnicos">
+                                    <th style="width: 90px;">Hora</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cuerpoCalendarioTecnicos">
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- PESTAÑA 5: ARQUEO Y CORTE DE CAJA DE TURNO -->
+            <div id="tab-corte-caja" class="tab-panel">
+                <div class="card-custom" style="margin-bottom: 18px;">
+                    <div class="card-header-custom">
+                        <div class="header-title-group">
+                            <i class="fa-solid fa-vault" style="color: #059669;"></i>
+                            <div>
+                                <span>Arqueo y Cierre de Caja de Turno</span>
+                                <small style="display: block; font-weight: 400; font-size: 0.76rem; color: #64748b;">
+                                    Cuenta el efectivo físico en el cajón al finalizar tu turno para enviarlo a auditoría administrativa.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="formCorteRecepcion">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group-custom">
+                                <label for="rec-turno">Turno que Cierra *</label>
+                                <select id="rec-turno" class="form-control-custom" required>
+                                    <option value="Turno Matutino">Turno Matutino</option>
+                                    <option value="Turno Vespertino">Turno Vespertino</option>
+                                    <option value="Cierre Total del Día">Cierre Total del Día</option>
+                                </select>
+                            </div>
+                            <div class="form-group-custom">
+                                <label for="rec-monto-efectivo">Efectivo Físico Contado en Cajón ($ MXN) *</label>
+                                <input type="number" id="rec-monto-efectivo" class="form-control-custom" step="0.01" min="0" placeholder="0.00" required style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                            </div>
+                        </div>
+
+                        <div class="form-group-custom" style="margin-top: 6px;">
+                            <label for="rec-observaciones-corte">Observaciones, Retiros o Gastos Menores en Efectivo</label>
+                            <textarea id="rec-observaciones-corte" class="form-control-custom" rows="2" placeholder="Ej. Se retiraron $80.00 para compra de garrafón de agua o insumos de mostrador..."></textarea>
+                        </div>
+
+                        <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                            <button type="submit" class="btn-custom-primary">
+                                <i class="fa-solid fa-lock"></i> Generar y Enviar Corte de Caja a Administración
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Historial de Cortes Enviados desde Recepción -->
+                <div class="card-custom">
+                    <div class="card-header-custom">
+                        <div class="header-title-group">
+                            <i class="fa-solid fa-clock-rotate-left" style="color: #059669;"></i>
+                            <span>Historial de Cierres Enviados</span>
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto; border: 1px solid #e2e8f0; border-radius: 9px;">
+                        <table class="table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Fecha y Hora</th>
+                                    <th>Responsable / Turno</th>
+                                    <th>Efectivo Contado</th>
+                                    <th>Observaciones</th>
+                                    <th>Estatus</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaCortesRecepcion">
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #94a3b8; padding: 18px;">
+                                        Cargando historial de cierres...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <footer>
+        <p>Desarrollado por <strong>Digital Processes S.A. de C.V.</strong> | RepairFlow v1.0</p>
+    </footer>
+
+    <!-- =========================================================
+         MODAL MODERNO DE REGISTRO DE ABONO EN CAJA
+         ========================================================= -->
+    <div id="modalAbonoCaja" class="modal-backdrop-custom">
+        <div class="modal-abono-box">
+            <div class="modal-abono-header">
+                <div>
+                    <div style="font-size: 0.72rem; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.05em;">
+                        Caja • Registro de Abono
+                    </div>
+                    <div style="font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+                        <span id="abonoModalFolio" class="mono-text">#000000</span>
+                        <span style="font-weight: 400; opacity: 0.7;">•</span>
+                        <span id="abonoModalCliente" style="font-size: 0.9rem; font-weight: 600;">Cliente</span>
+                    </div>
+                </div>
+                <button type="button" class="modal-abono-close" onclick="cerrarModalAbono()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="formRegistrarAbonoModal" class="modal-abono-body">
+                <div class="abono-summary-strip">
+                    <div class="abono-summary-item">
+                        <span>Total Orden</span>
+                        <strong id="abonoModalTotal" style="color: #0f172a;">$0.00</strong>
+                    </div>
+                    <div class="abono-summary-item" style="background: #ecfdf5; border-color: #a7f3d0;">
+                        <span style="color: #065f46;">Ya Abonado</span>
+                        <strong id="abonoModalActual" style="color: #059669;">$0.00</strong>
+                    </div>
+                    <div class="abono-summary-item" style="background: #fffbeb; border-color: #fde68a;">
+                        <span style="color: #92400e;">Restante</span>
+                        <strong id="abonoModalRestante" style="color: #d97706;">$0.00</strong>
                     </div>
                 </div>
 
-                <div style="overflow-x: auto;">
-                    <table class="table-custom">
-                        <thead>
-                            <tr>
-                                <th>Folio</th>
-                                <th>Cliente</th>
-                                <th>Equipo</th>
-                                <th>Estatus</th>
-                                <th style="text-align: center;">Acción</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tablaEquiposEntrega">
-                            <tr>
-                                <td style="font-weight: 700; color: #0f172a;">202930</td>
-                                <td>Roberto Gómez</td>
-                                <td>HP Pavilion 14</td>
-                                <td><span class="badge-success"><i class="fa-solid fa-check"></i> Listo</span></td>
-                                <td style="text-align: center;">
-                                    <button class="btn-custom-primary" style="background: #16a34a; font-size: 11px; padding: 4px 8px;">
-                                        <i class="fa-solid fa-hand-holding-dollar"></i> Cobrar y Entregar
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td style="font-weight: 700; color: #0f172a;">202935</td>
-                                <td>Laura Fernández</td>
-                                <td>iPhone 12 Pro</td>
-                                <td><span class="badge-success"><i class="fa-solid fa-check"></i> Listo</span></td>
-                                <td style="text-align: center;">
-                                    <button class="btn-custom-primary" style="background: #16a34a; font-size: 11px; padding: 4px 8px;">
-                                        <i class="fa-solid fa-hand-holding-dollar"></i> Cobrar y Entregar
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 6px;">
+                    Atajos de cobro rápido
+                </label>
+                <div class="quick-amount-chips">
+                    <button type="button" class="chip-monto-btn" id="btnChipLiquidar">
+                        <i class="fa-solid fa-check-double"></i> Liquidar todo ($0.00)
+                    </button>
+                    <button type="button" class="chip-monto-btn" id="btnChipMitad">
+                        50% del restante ($0.00)
+                    </button>
                 </div>
-            </div>
 
+                <label for="inputMontoAbonoModal" style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 5px;">
+                    Monto a abonar ahora ($ MXN) *
+                </label>
+                <div class="input-monto-hero-wrap">
+                    <span class="currency-prefix">$</span>
+                    <input type="number" id="inputMontoAbonoModal" class="input-monto-hero" step="0.01" min="0.01" placeholder="0.00" required>
+                </div>
+
+                <label style="display: block; font-size: 0.76rem; font-weight: 700; color: #475569; margin-bottom: 6px;">
+                    Método de pago
+                </label>
+                <div class="metodo-pills-grid">
+                    <button type="button" class="metodo-pill-btn selected" data-metodo="Efectivo" onclick="seleccionarMetodoAbono('Efectivo')">
+                        <i class="fa-solid fa-money-bill-wave"></i> Efectivo
+                    </button>
+                    <button type="button" class="metodo-pill-btn" data-metodo="Tarjeta" onclick="seleccionarMetodoAbono('Tarjeta')">
+                        <i class="fa-solid fa-credit-card"></i> Tarjeta
+                    </button>
+                    <button type="button" class="metodo-pill-btn" data-metodo="Transferencia" onclick="seleccionarMetodoAbono('Transferencia')">
+                        <i class="fa-solid fa-building-columns"></i> Transferencia
+                    </button>
+                </div>
+
+                <div class="preview-saldo-box">
+                    <span style="color: #475569; font-weight: 600;">Nuevo saldo restante tras abono:</span>
+                    <strong id="previewNuevoRestante" class="mono-text" style="font-size: 1rem; color: #059669;">$0.00</strong>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn-custom-secondary" style="flex: 1;" onclick="cerrarModalAbono()">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn-custom-primary" style="flex: 1.6;">
+                        <i class="fa-solid fa-circle-check"></i> Confirmar Abono
+                    </button>
+                </div>
+            </form>
         </div>
+    </div>
 
-        <!-- SECCIÓN INFERIOR: CALENDARIO DE DISPONIBILIDAD Y CARGA DE TRABAJO -->
-        <section class="card-custom" style="margin-top: 14px;">
-            <div class="card-header-custom" style="flex-wrap: wrap;">
-                <div class="header-title-group">
-                    <i class="fa-solid fa-calendar-days" style="color: #0d9488;"></i>
-                    <div>
-                        <span>Calendario de Disponibilidad y Flujo de Trabajo por Técnico</span>
-                        <small style="display: block; font-weight: 400; font-size: 11px; color: #64748b;">
-                            Consulta la saturación de cada ingeniero y haz clic en un espacio disponible para agendar en el formulario.
-                        </small>
+    <!-- =========================================================
+         MODAL DE DECLARACIÓN DE ABANDONO / RESGUARDO
+         ========================================================= -->
+    <div id="modalAbandonoCaja" class="modal-backdrop-custom">
+        <div class="modal-abono-box">
+            <div class="modal-abono-header" style="background: linear-gradient(135deg, #991b1b, #dc2626);">
+                <div>
+                    <div style="font-size: 0.72rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.05em;">
+                        Resguardo • Protocolo de Abandono
+                    </div>
+                    <div style="font-size: 1.05rem; font-weight: 800;">
+                        Orden <span id="abandonoModalFolio" class="mono-text">#000000</span>
                     </div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <button type="button" id="btnDiaAnterior" class="btn-custom-secondary">
-                        <i class="fa-solid fa-chevron-left"></i> Anterior
-                    </button>
-                    <input type="date" id="calendarioFechaFiltro" class="form-control-custom" style="width: auto; font-weight: 600;">
-                    <button type="button" id="btnDiaSiguiente" class="btn-custom-secondary">
-                        Siguiente <i class="fa-solid fa-chevron-right"></i>
+                <button type="button" class="modal-abono-close" onclick="cerrarModalAbandono()">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-abono-body">
+                <p style="font-size: 0.82rem; color: #334155; line-height: 1.45; margin-top: 0;">
+                    Estás por trasladar el equipo <strong id="abandonoModalEquipo">Equipo</strong> del cliente <strong id="abandonoModalCliente">Cliente</strong> al estatus de <strong>Abandonado / Almacén</strong>.
+                </p>
+                <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; font-size: 0.76rem; color: #991b1b; margin-bottom: 14px;">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Asegúrate de haber enviado al menos 3 recordatorios por WhatsApp/llamada antes de clasificarlo en abandono.
+                </div>
+                <div class="form-group-custom">
+                    <label for="notasAbandonoModal">Nota de resguardo / ubicación en bodega *</label>
+                    <input type="text" id="notasAbandonoModal" class="form-control-custom" placeholder="Ej. Se notificó 3 veces por WhatsApp sin respuesta. Guardado en Caja B-2." required>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 14px;">
+                    <button type="button" class="btn-custom-secondary" style="flex: 1;" onclick="cerrarModalAbandono()">Cancelar</button>
+                    <button type="button" id="btnConfirmarAbandono" class="btn-custom-primary" style="flex: 1.5; background: #dc2626;">
+                        <i class="fa-solid fa-box-archive"></i> Mover a Abandono
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
 
-            <!-- Tarjetas Semáforo de Carga Actual -->
-            <div id="resumenCargaTecnicosRecepcion" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px;">
-            </div>
-
-            <!-- Tabla de Horarios por Ingeniero / Técnico -->
-            <div style="overflow-x: auto;">
-                <table class="calendar-table">
-                    <thead>
-                        <tr id="encabezadoCalendarioTecnicos">
-                            <th style="width: 90px;">Hora</th>
-                        </tr>
-                    </thead>
-                    <tbody id="cuerpoCalendarioTecnicos">
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    </main>
+    <!-- Notificación Toast Flotante -->
+    <div id="toastRecepcion" class="toast-notification">
+        <i class="fa-solid fa-circle-check" style="font-size: 1.25rem; color: #34d399; margin-top: 2px;"></i>
+        <div>
+            <strong id="toastTitulo" style="display: block; font-size: 0.86rem; margin-bottom: 2px;">¡Operación exitosa!</strong>
+            <span id="toastMensaje" style="font-size: 0.78rem; color: #d1fae5; line-height: 1.35; display: block;"></span>
+        </div>
+    </div>
 
     <!-- Modal del Ticket -->
     <div id="modalTicket" class="modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15, 23, 42, 0.5); align-items:center; justify-content:center; z-index:2000;">
-        <div id="contenidoTicket" style="background:white; padding:18px; border-radius:8px; width:100%; max-width:320px; font-family: monospace; color:#000; font-size: 11px;">
+        <div id="contenidoTicket" style="background:white; padding:18px; border-radius:8px; width:100%; max-width:340px; font-family: 'JetBrains Mono', monospace; color:#000; font-size: 12.5px;">
             <div style="text-align:center; margin-bottom:10px;">
-                <h3 style="margin:0; font-size: 16px;">REPAIRFLOW</h3>
-                <p style="margin:2px 0; font-size:11px; color:#64748b;">Taller de Reparaciones</p>
+                <h3 style="margin:0; font-size: 17px;">REPAIRFLOW</h3>
+                <p style="margin:2px 0; font-size:12px; color:#64748b;">Taller de Reparaciones</p>
                 <hr style="border-top:1px dashed #000; margin:6px 0;">
                 <h4 style="margin:4px 0;">ORDEN DE SERVICIO</h4>
-                <h2 id="ticketFolio" style="margin:4px 0; background:#eee; padding:4px; font-size: 18px;">#202941</h2>
+                <h2 id="ticketFolio" style="margin:4px 0; background:#ecfdf5; color:#065f46; padding:4px; font-size: 19px;">#202941</h2>
             </div>
             
-            <div style="line-height:1.4;">
+            <div style="line-height:1.45;">
                 <p style="margin: 2px 0;"><strong>Fecha:</strong> <span id="ticketFecha"></span></p>
                 <p style="margin: 2px 0;"><strong>Cliente:</strong> <span id="ticketCliente"></span></p>
                 <p style="margin: 2px 0;"><strong>Teléfono:</strong> <span id="ticketTelefono"></span></p>
@@ -479,13 +1467,17 @@
                 <hr style="border-top:1px dashed #000; margin:6px 0;">
                 <p style="margin: 2px 0;"><strong>Costo Est.:</strong> $<span id="ticketCosto"></span></p>
                 <p style="margin: 2px 0;"><strong>Anticipo:</strong> $<span id="ticketAnticipo"></span></p>
+                <p style="margin: 2px 0;"><strong>Resta:</strong> $<span id="ticketRestante"></span></p>
             </div>
 
-            <div style="text-align:center; margin-top:10px; font-size:10px;">
-                <p style="margin:2px 0;">Conserve este ticket para recoger su equipo.</p>
-                <div style="margin-top:10px; display:flex; gap:8px; justify-content:center;">
-                    <button onclick="window.print()" class="btn-custom-primary" style="padding:4px 8px;">Imprimir</button>
-                    <button onclick="document.getElementById('modalTicket').style.display='none'" class="btn-custom-secondary" style="padding:4px 8px;">Cerrar</button>
+            <div style="text-align:center; margin-top:10px; font-size:10.5px; color:#334155; line-height:1.35;">
+                <p style="margin:2px 0; font-weight:700;">Conserve este ticket para recoger su equipo.</p>
+                <p style="margin:4px 0 0; font-size:9.5px; text-align:justify; border-top:1px dashed #94a3b8; padding-top:5px;">
+                    <strong>POLÍTICA DE RESGUARDO:</strong> Después de 30 días naturales de concluido el servicio sin recoger el equipo, se aplicará cargo por almacenaje ($25 MXN/día). Pasados 90 días naturales sin reclamo, el taller no se hace responsable y podrá disponer del equipo para cubrir costos de reparación y resguardo.
+                </p>
+                <div class="no-print" style="margin-top:10px; display:flex; gap:8px; justify-content:center;">
+                    <button onclick="window.print()" class="btn-custom-primary" style="padding:6px 12px;">Imprimir</button>
+                    <button onclick="document.getElementById('modalTicket').style.display='none'" class="btn-custom-secondary" style="padding:6px 12px;">Cerrar</button>
                 </div>
             </div>
         </div>
@@ -495,5 +1487,41 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
     <script src="recepcion.js"></script>
+
+    <!-- Control de pestañas del menú lateral -->
+    <script>
+        function cambiarPestanaRecepcion(idPestana) {
+            document.querySelectorAll('.tab-panel').forEach(panel => {
+                panel.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(idPestana)?.classList.add('active');
+            document.querySelector(`.nav-tab-btn[data-tab="${idPestana}"]`)?.classList.add('active');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const origSeleccionar = window.seleccionarHorarioCalendario;
+            window.seleccionarHorarioCalendario = function(nombre, fecha, hora) {
+                if (typeof origSeleccionar === 'function') {
+                    origSeleccionar(nombre, fecha, hora);
+                }
+                cambiarPestanaRecepcion('tab-recepcion');
+            };
+
+            const tablaEntregas = document.getElementById('tablaEquiposEntrega');
+            const badgeContador = document.getElementById('badgeContadorEntregas');
+            if (tablaEntregas && badgeContador) {
+                const observer = new MutationObserver(() => {
+                    const filas = tablaEntregas.querySelectorAll('tr');
+                    const sinDatos = tablaEntregas.textContent.includes('No hay equipos') || tablaEntregas.textContent.includes('Cargando');
+                    badgeContador.textContent = sinDatos ? '0' : filas.length;
+                });
+                observer.observe(tablaEntregas, { childList: true });
+            }
+        });
+    </script>
 </body>
 </html>
