@@ -1,4 +1,4 @@
-// tecnico.js - Lógica dinámica del Panel del Técnico / Ingeniero y su Agenda Semanal
+// tecnico.js - Lógica dinámica con Ordenamiento Híbrido (Prioridad + Estado + Cronológico FIFO)
 
 const HORARIOS_LABORALES_TEC = [
     '09:00', '10:00', '11:00', '12:00',
@@ -12,6 +12,7 @@ const HORARIOS_FIN_TEC = [
 
 let fechaBaseSemanaTec = new Date();
 let misOrdenesAgenda = [];
+let filtroActualTabla = 'activas'; // 'activas' | 'listas' | 'todas'
 
 function normalizarTexto(texto) {
     return (texto || '')
@@ -39,6 +40,58 @@ function sumarUnaHora(horaStr) {
     if (mins === null) return '10:00';
     const nuevaH = Math.min(19, Math.floor((mins + 60) / 60));
     return String(nuevaH).padStart(2, '0') + ':00';
+}
+
+// =========================================================================
+// MOTOR DE ORDENAMIENTO HÍBRIDO PARA TALLER FÍSICO
+// =========================================================================
+function obtenerNivelOrdenHibrido(orden) {
+    const prio = normalizarTexto(orden.prioridad || 'normal');
+    const estatus = normalizarTexto(orden.estatus);
+    const etapa = Number(orden.etapa_index || 0);
+
+    // Nivel 5 (Hasta abajo): Ya entregados
+    if (estatus === 'entregado') return 5;
+
+    // Nivel 1 (Arriba del todo): Urgentes
+    if (prio === 'urgente') return 1;
+
+    // Nivel 2: Garantías
+    if (prio === 'garantia') return 2;
+
+    // Nivel 3: Listos para entrega (liberar espacio y cobrar rápido)
+    if (etapa === 5 || estatus === 'listo para entrega') return 3;
+
+    // Nivel 4: Flujo normal activo (1. Cotización, 2. Diagnóstico, 3. Reparación, 4. Calidad)
+    return 4;
+}
+
+function ordenarHibrido(listaOrdenes) {
+    return [...listaOrdenes].sort((a, b) => {
+        // 1. Comparar por nivel de prioridad/estado
+        const nivelA = obtenerNivelOrdenHibrido(a);
+        const nivelB = obtenerNivelOrdenHibrido(b);
+        if (nivelA !== nivelB) {
+            return nivelA - nivelB;
+        }
+
+        // 2. Dentro del mismo nivel, ordenar cronológicamente (FIFO: más vieja primero)
+        const fechaA = a.fecha_cita || a.fecha || '9999-12-31';
+        const fechaB = b.fecha_cita || b.fecha || '9999-12-31';
+        if (fechaA !== fechaB) {
+            return fechaA.localeCompare(fechaB);
+        }
+
+        // 3. Si es el mismo día, ordenar por hora de inicio más temprana
+        const horaA = a.hora_cita ? a.hora_cita.slice(0, 5) : '23:59';
+        const horaB = b.hora_cita ? b.hora_cita.slice(0, 5) : '23:59';
+        if (horaA !== horaB) {
+            return horaA.localeCompare(horaB);
+        }
+
+        // 4. Desempate por ID de llegada
+        return Number(a.id || 0) - Number(b.id || 0);
+    });
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -70,6 +123,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    // Eventos de navegación semanal
     document.getElementById('btnSemanaAnteriorTec')?.addEventListener('click', () => {
         fechaBaseSemanaTec.setDate(fechaBaseSemanaTec.getDate() - 7);
         renderizarCalendarioPersonalTecnico();
@@ -78,6 +132,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('btnSemanaSiguienteTec')?.addEventListener('click', () => {
         fechaBaseSemanaTec.setDate(fechaBaseSemanaTec.getDate() + 7);
         renderizarCalendarioPersonalTecnico();
+    });
+
+    // Eventos de los botones de filtro rápido
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            filtroActualTabla = btn.dataset.filtro;
+            renderizarTablaOrdenes();
+        });
     });
 
     await cargarMisOrdenes(storedName);
@@ -94,7 +158,7 @@ async function cargarMisOrdenes(nombreTecnico) {
     if (typeof supabaseClient === 'undefined' || !nombreTecnico) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
+                <td colspan="8" style="text-align: center; color: #64748b; padding: 20px;">
                     No hay sesión activa de técnico o Supabase no está disponible.
                 </td>
             </tr>
@@ -108,21 +172,22 @@ async function cargarMisOrdenes(nombreTecnico) {
         .select('*');
 
     const nombreBuscado = normalizarTexto(nombreTecnico);
-    const ordenes = (!error && todasOrdenes)
+    const ordenesFiltradas = (!error && todasOrdenes)
         ? todasOrdenes.filter(o => normalizarTexto(o.tecnico).includes(nombreBuscado))
         : [];
 
-    misOrdenesAgenda = ordenes;
+    // Aplicamos el ordenamiento híbrido desde la carga
+    misOrdenesAgenda = ordenarHibrido(ordenesFiltradas);
     renderizarCalendarioPersonalTecnico();
 
-    if (error || ordenes.length === 0) {
+    if (error || misOrdenesAgenda.length === 0) {
         if (metricAsignadas) metricAsignadas.textContent = 0;
         if (metricDiagnostico) metricDiagnostico.textContent = 0;
         if (metricCalidad) metricCalidad.textContent = 0;
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" style="text-align: center; color: #64748b; padding: 20px;">
+                <td colspan="8" style="text-align: center; color: #64748b; padding: 20px;">
                     No tienes órdenes de trabajo asignadas en este momento.
                 </td>
             </tr>
@@ -130,21 +195,67 @@ async function cargarMisOrdenes(nombreTecnico) {
         return;
     }
 
-    const enDiagnostico = ordenes.filter(o => o.estatus === 'En Diagnóstico' || o.etapa_index == 2).length;
-    const enCalidad = ordenes.filter(o => o.estatus === 'Pruebas de Calidad' || o.etapa_index == 4).length;
+    const activas = misOrdenesAgenda.filter(o => normalizarTexto(o.estatus) !== 'entregado');
+    const enDiagnostico = activas.filter(o => o.estatus === 'En Diagnóstico' || o.etapa_index == 2).length;
+    const enCalidadOListas = activas.filter(o =>
+        o.estatus === 'Pruebas de Calidad' || o.etapa_index == 4 ||
+        o.estatus === 'Listo para Entrega' || o.etapa_index == 5
+    ).length;
 
-    if (metricAsignadas) metricAsignadas.textContent = ordenes.length;
+    if (metricAsignadas) metricAsignadas.textContent = activas.length;
     if (metricDiagnostico) metricDiagnostico.textContent = enDiagnostico;
-    if (metricCalidad) metricCalidad.textContent = enCalidad;
+    if (metricCalidad) metricCalidad.textContent = enCalidadOListas;
+
+    renderizarTablaOrdenes();
+}
+
+function renderizarTablaOrdenes() {
+    const tbody = document.getElementById('tablaOrdenesTecnico');
+    if (!tbody) return;
 
     const hoyLocal = formatearFechaLocalISO(new Date());
 
+    // Filtrado según la pestaña activa
+    const listaVisible = misOrdenesAgenda.filter(orden => {
+        const estatus = normalizarTexto(orden.estatus);
+        const etapa = Number(orden.etapa_index || 0);
+        const esListo = etapa === 5 || estatus === 'listo para entrega';
+        const esEntregado = estatus === 'entregado';
+
+        if (filtroActualTabla === 'activas') {
+            return !esListo && !esEntregado;
+        }
+        if (filtroActualTabla === 'listas') {
+            return esListo;
+        }
+        return true; // 'todas'
+    });
+
+    if (listaVisible.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" style="text-align: center; color: #64748b; padding: 20px;">
+                    No hay órdenes en esta vista. Prueba cambiando el filtro superior.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
     tbody.innerHTML = '';
-    ordenes.forEach(orden => {
+    listaVisible.forEach(orden => {
         const etapaActual = orden.etapa_index || orden.estatus;
         const fechaAsignada = orden.fecha_cita || orden.fecha || hoyLocal;
         const horaInicioActual = orden.hora_cita ? orden.hora_cita.slice(0, 5) : '09:00';
         const horaFinActual = orden.hora_fin ? orden.hora_fin.slice(0, 5) : sumarUnaHora(horaInicioActual);
+        const prioActual = normalizarTexto(orden.prioridad || 'normal');
+
+        let claseFila = '';
+        if (prioActual === 'urgente') claseFila = 'row-urgente';
+        else if (prioActual === 'garantia') claseFila = 'row-garantia';
+        else if (Number(etapaActual) === 5 || normalizarTexto(orden.estatus) === 'listo para entrega') claseFila = 'row-listo';
+
+        const claseSelectPrio = `prio-${prioActual}`;
 
         const opcionesInicio = HORARIOS_LABORALES_TEC.map(h =>
             `<option value="${h}" ${horaInicioActual === h ? 'selected' : ''}>${h}</option>`
@@ -155,12 +266,19 @@ async function cargarMisOrdenes(nombreTecnico) {
         ).join('');
 
         tbody.innerHTML += `
-            <tr>
+            <tr class="${claseFila}">
                 <td>
                     <span class="folio-chip">#${orden.folio}</span>
                     <small style="display:block; color:#64748b; font-size:0.66rem; margin-top:3px;">
                         ${fechaAsignada}
                     </small>
+                </td>
+                <td>
+                    <select id="prio-${orden.id}" class="select-priority ${claseSelectPrio}">
+                        <option value="normal" ${prioActual === 'normal' ? 'selected' : ''}>Normal</option>
+                        <option value="urgente" ${prioActual === 'urgente' ? 'selected' : ''}>🔴 Urgente</option>
+                        <option value="garantia" ${prioActual === 'garantia' ? 'selected' : ''}>🟡 Garantía</option>
+                    </select>
                 </td>
                 <td style="font-weight: 600; color: #0f172a; max-width: 110px;">${orden.equipo}</td>
                 <td class="falla-cell">${orden.falla || orden.diagnostico || 'Sin reporte'}</td>
@@ -202,6 +320,7 @@ async function cargarMisOrdenes(nombreTecnico) {
 
 async function guardarCambiosOrden(idOrden, folioOrden) {
     const nuevaNota = document.getElementById(`nota-${idOrden}`).value.trim();
+    const nuevaPrioridad = document.getElementById(`prio-${idOrden}`).value;
     const etapaSeleccionada = parseInt(document.getElementById(`estatus-${idOrden}`).value, 10);
     const nuevaFecha = document.getElementById(`fecha-${idOrden}`).value;
     const horaInicio = document.getElementById(`inicio-${idOrden}`).value;
@@ -246,6 +365,7 @@ async function guardarCambiosOrden(idOrden, folioOrden) {
     const { error } = await supabaseClient
         .from('ordenes')
         .update({
+            prioridad: nuevaPrioridad,
             notas_tecnicas: nuevaNota,
             estatus: textoEstatus,
             etapa_index: etapaSeleccionada,
@@ -266,11 +386,11 @@ async function guardarCambiosOrden(idOrden, folioOrden) {
         .insert([{
             folio: String(folioOrden),
             usuario: usuarioTecnico,
-            accion: `Estatus: ${textoEstatus} | Horario: ${horaInicio} - ${horaFin}`,
+            accion: `Prioridad: ${nuevaPrioridad.toUpperCase()} | Estatus: ${textoEstatus} | Horario: ${horaInicio} - ${horaFin}`,
             detalle: nuevaNota ? `Nota técnica: ${nuevaNota}` : `Bloque agendado para el ${nuevaFecha} de ${horaInicio} a ${horaFin}`
         }]);
 
-    alert('¡Horario, estado y notas actualizados correctamente!');
+    alert('¡Orden actualizada y reordenada!');
     await cargarMisOrdenes(usuarioTecnico);
 }
 

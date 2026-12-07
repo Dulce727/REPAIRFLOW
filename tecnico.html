@@ -38,7 +38,6 @@
       font-size: 13px;
     }
 
-    /* BARRA SUPERIOR CON ACENTO AZUL TÉCNICO */
     header {
       width: 100%;
       background: #ffffff;
@@ -110,7 +109,6 @@
       color: #ffffff;
     }
 
-    /* CONTENEDOR PRINCIPAL FLUIDO AL 100% */
     .hero-container {
       width: 100%;
       max-width: 100%;
@@ -121,7 +119,6 @@
       flex: 1;
     }
 
-    /* RESUMEN DE TARJETAS / STATS */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -168,16 +165,14 @@
       font-size: 0.95rem;
     }
 
-    /* GRID DE TRABAJO AJUSTADO PARA MOSTRAR TODAS LAS COLUMNAS */
     .workspace-grid {
       display: grid;
-      grid-template-columns: 1.62fr 0.85fr;
+      grid-template-columns: 1.68fr 0.82fr;
       gap: 12px;
       align-items: stretch;
       flex: 1;
     }
 
-    /* TARJETAS */
     .card {
       background: #ffffff;
       padding: 14px 15px;
@@ -220,7 +215,36 @@
       letter-spacing: -0.01em;
     }
 
-    /* TABLA DE ÓRDENES SIN RECORTES */
+    /* FILTROS RÁPIDOS DE CARGA */
+    .filter-pills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      background: #f8fafc;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--tec-primary);
+      color: var(--tec-primary);
+    }
+
+    .filter-btn.active {
+      background: var(--tec-primary);
+      color: #ffffff;
+      border-color: var(--tec-primary);
+    }
+
     .table-container {
       width: 100%;
       overflow-x: auto;
@@ -264,6 +288,17 @@
       border-bottom: none;
     }
 
+    /* RESALTE VISUAL POR PRIORIDAD */
+    tr.row-urgente td:first-child {
+      border-left: 3px solid #dc2626;
+    }
+    tr.row-garantia td:first-child {
+      border-left: 3px solid #d97706;
+    }
+    tr.row-listo td {
+      background-color: #f0fdf4;
+    }
+
     .folio-chip {
       font-family: 'JetBrains Mono', monospace;
       font-weight: 700;
@@ -275,10 +310,9 @@
       display: inline-block;
     }
 
-    /* Columna Falla compactada para liberar espacio horizontal */
     .falla-cell {
-      min-width: 115px;
-      max-width: 155px;
+      min-width: 110px;
+      max-width: 145px;
       font-size: 0.68rem;
       line-height: 1.26;
       color: #475569;
@@ -287,8 +321,8 @@
 
     .input-note {
       width: 100%;
-      min-width: 85px;
-      max-width: 105px;
+      min-width: 82px;
+      max-width: 100px;
       padding: 4px 5px;
       border: 1px solid #cbd5e1;
       border-radius: 5px;
@@ -321,6 +355,20 @@
       border-color: var(--tec-primary);
       background: #ffffff;
     }
+
+    .select-priority {
+      padding: 4px 4px;
+      border-radius: 5px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      border: 1px solid #cbd5e1;
+    }
+
+    .prio-normal { background: #f8fafc; color: #475569; }
+    .prio-urgente { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+    .prio-garantia { background: #fffbeb; color: #d97706; border-color: #fde68a; }
 
     .mono-time {
       font-family: 'JetBrains Mono', monospace;
@@ -370,7 +418,6 @@
       color: var(--tec-primary);
     }
 
-    /* ESTILOS DEL CALENDARIO SEMANAL SIN DESBORDAMIENTO */
     .agenda-summary-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -418,7 +465,6 @@
       padding: 6px 2px;
     }
 
-    /* PIE DE PÁGINA */
     footer {
       width: 100%;
       background: #ffffff;
@@ -449,7 +495,6 @@
 </head>
 <body>
 
-  <!-- BARRA SUPERIOR PRO -->
   <header>
     <div class="logo-container">
       <img src="logo-repairflow.png" alt="RepairFlow Logo">
@@ -467,14 +512,12 @@
     </div>
   </header>
 
-  <!-- CONTENIDO PRINCIPAL FLUIDO -->
   <main class="hero-container">
     
-    <!-- TARJETAS DE MÉTRICAS / RESUMEN -->
     <div class="stats-grid">
       <div class="stat-card">
         <div class="stat-info">
-          <h4>Órdenes Asignadas</h4>
+          <h4>Órdenes Activas</h4>
           <span id="numOrdenesAsignadas">0</span>
         </div>
         <div class="stat-icon"><i class="fa-solid fa-screwdriver-wrench"></i></div>
@@ -488,20 +531,25 @@
       </div>
       <div class="stat-card">
         <div class="stat-info">
-          <h4>Pruebas de Calidad</h4>
+          <h4>Listas / Calidad</h4>
           <span id="numPruebasCalidad">0</span>
         </div>
         <div class="stat-icon" style="background: #f0fdf4; color: #16a34a;"><i class="fa-solid fa-circle-check"></i></div>
       </div>
     </div>
 
-    <!-- ÁREA DE TRABAJO LADO A LADO: ÓRDENES (IZQUIERDA) Y CALENDARIO (DERECHA) -->
     <div class="workspace-grid">
       
-      <!-- COLUMNA IZQUIERDA: TABLA DE ÓRDENES DE TRABAJO -->
       <section class="card">
         <div class="card-header">
           <h2><i class="fa-solid fa-wrench" style="color: #2563eb;"></i> Órdenes de Trabajo Asignadas</h2>
+          
+          <!-- FILTROS RÁPIDOS -->
+          <div class="filter-pills">
+            <button type="button" class="filter-btn active" data-filtro="activas">En Taller</button>
+            <button type="button" class="filter-btn" data-filtro="listas">Listas Entrega</button>
+            <button type="button" class="filter-btn" data-filtro="todas">Ver Todas</button>
+          </div>
         </div>
 
         <div class="table-container">
@@ -509,6 +557,7 @@
             <thead>
               <tr>
                 <th>Folio</th>
+                <th>Prioridad</th>
                 <th>Equipo</th>
                 <th>Falla</th>
                 <th>Horario Trabajo</th>
@@ -523,7 +572,6 @@
         </div>
       </section>
 
-      <!-- COLUMNA DERECHA: MI CALENDARIO DE TRABAJO Y DISPONIBILIDAD -->
       <section class="card">
         <div class="card-header">
           <div>
@@ -545,7 +593,6 @@
           </div>
         </div>
 
-        <!-- Indicadores rápidos de la semana -->
         <div class="agenda-summary-grid">
           <div class="agenda-pill" style="background: #f0fdf4; border-color: #bbf7d0;">
             <span style="font-size: 0.65rem; font-weight: 700; color: #166534;">Bloques Libres</span>
@@ -578,16 +625,12 @@
 
   </main>
 
-  <!-- PIE DE PÁGINA -->
   <footer>
     <p>Desarrollado por <strong>Digital Processes S.A. de C.V.</strong> | RepairFlow v1.0</p>
   </footer>
 
-  <!-- Librería de Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- Tu configuración de cliente Supabase -->
   <script src="script.js"></script>
-  <!-- Lógica dinámica del panel de técnico -->
   <script src="tecnico.js"></script>
 </body>
 </html>

@@ -18,6 +18,17 @@ let ordenAbonoActiva = {
     metodo: 'Efectivo'
 };
 
+function renderBadgePrioridadRecep(prioridad) {
+    const p = (prioridad || 'normal').toLowerCase().trim();
+    if (p === 'urgente') {
+        return `<span class="badge-urgente"><i class="fa-solid fa-fire"></i> Urgente</span>`;
+    }
+    if (p === 'garantia') {
+        return `<span class="badge-garantia"><i class="fa-solid fa-shield-halved"></i> Garantía</span>`;
+    }
+    return '';
+}
+
 function mostrarToastRecepcion(titulo, mensaje) {
     const toast = document.getElementById('toastRecepcion');
     const elTit = document.getElementById('toastTitulo');
@@ -233,10 +244,14 @@ function renderizarControlSaldos() {
         const anticipo = Number(o.anticipo) || 0;
         const restante = Math.max(0, total - anticipo);
         const pagadoCompleto = restante <= 0;
+        const badgePrio = renderBadgePrioridadRecep(o.prioridad);
 
         return `
             <tr>
-                <td class="mono-text" style="font-weight: 700; color: #059669;">#${o.folio}</td>
+                <td class="mono-text" style="font-weight: 700; color: #059669;">
+                    #${o.folio}
+                    ${badgePrio ? `<div style="margin-top:3px;">${badgePrio}</div>` : ''}
+                </td>
                 <td>
                     <strong>${o.cliente_nombre || 'Cliente'}</strong>
                     <small style="display:block; color:#64748b; font-size:0.72rem;">${o.cliente_telefono || ''}</small>
@@ -559,6 +574,7 @@ async function cargarEquiposListos() {
             const restante = Math.max(0, total - anticipo);
             const dias = calcularDiasEnEspera(orden);
             const esAbandonado = (orden.estatus || '').toLowerCase() === 'abandonado';
+            const badgePrio = renderBadgePrioridadRecep(orden.prioridad);
 
             let badgeTiempo = `<span class="badge-success">${dias} día${dias === 1 ? '' : 's'}</span>`;
             if (dias >= 30) {
@@ -569,7 +585,10 @@ async function cargarEquiposListos() {
 
             return `
                 <tr>
-                    <td class="mono-text" style="font-weight: 700; color: #0f172a;">#${orden.folio}</td>
+                    <td class="mono-text" style="font-weight: 700; color: #0f172a;">
+                        #${orden.folio}
+                        ${badgePrio ? `<div style="margin-top:3px;">${badgePrio}</div>` : ''}
+                    </td>
                     <td>
                         <strong>${orden.cliente_nombre || 'Cliente'}</strong>
                         <small style="display:block; color:#64748b; font-size:0.71rem;">${orden.cliente_telefono || 'Sin teléfono'}</small>
@@ -755,6 +774,7 @@ function inicializarFormulario() {
         const fechaCita = document.getElementById('fecha-cita')?.value || hoyLocal;
         const horaCita = document.getElementById('hora-cita')?.value || '09:00';
         const metodoPago = document.getElementById('metodo-pago')?.value || 'Efectivo';
+        const prioridadOrden = document.getElementById('prioridad-orden')?.value || 'normal';
 
         if (tecnicoSeleccionado) {
             const citaMin = horaAMinutosRecep(horaCita);
@@ -796,6 +816,7 @@ function inicializarFormulario() {
             password_patron: document.getElementById('equipo-pass').value.trim(),
             falla: document.getElementById('falla-reportada').value.trim(),
             diagnostico: document.getElementById('observaciones').value.trim(),
+            prioridad: prioridadOrden,
             costo: costoVal,
             anticipo: anticipoVal,
             metodo_pago: metodoPago,
@@ -814,6 +835,10 @@ function inicializarFormulario() {
 
             if (error) throw error;
 
+            const etiquetaPrioridad = prioridadOrden === 'urgente'
+                ? ' • PRIORIDAD URGENTE'
+                : (prioridadOrden === 'garantia' ? ' • GARANTÍA' : '');
+
             const recepcionista = localStorage.getItem('userName') || 'Recepción';
             await supabaseClient
                 .from('historial_orden')
@@ -821,10 +846,24 @@ function inicializarFormulario() {
                     folio: nuevoFolio,
                     usuario: recepcionista,
                     accion: 'Orden Recepcionada',
-                    detalle: `${nuevaOrden.tipo_dispositivo} ${nuevaOrden.equipo} • Total: $${costoVal.toFixed(2)} • Anticipo: $${anticipoVal.toFixed(2)} • Resta: $${restanteVal.toFixed(2)} (${metodoPago})`
+                    detalle: `${nuevaOrden.tipo_dispositivo} ${nuevaOrden.equipo}${etiquetaPrioridad} • Total: $${costoVal.toFixed(2)} • Anticipo: $${anticipoVal.toFixed(2)} • Resta: $${restanteVal.toFixed(2)} (${metodoPago})`
                 }]);
 
             document.getElementById('ticketFolio').innerText = `#${nuevoFolio}`;
+            
+            const elBadgeTicket = document.getElementById('ticketPrioridadBadge');
+            if (elBadgeTicket) {
+                if (prioridadOrden === 'urgente') {
+                    elBadgeTicket.style.display = 'inline-block';
+                    elBadgeTicket.innerText = 'SERVICIO URGENTE';
+                } else if (prioridadOrden === 'garantia') {
+                    elBadgeTicket.style.display = 'inline-block';
+                    elBadgeTicket.innerText = 'SERVICIO DE GARANTÍA';
+                } else {
+                    elBadgeTicket.style.display = 'none';
+                }
+            }
+
             document.getElementById('ticketFecha').innerText = new Date().toLocaleDateString();
             document.getElementById('ticketCliente').innerText = nuevaOrden.cliente_nombre;
             document.getElementById('ticketTelefono').innerText = nuevaOrden.cliente_telefono;

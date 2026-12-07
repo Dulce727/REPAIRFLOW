@@ -346,17 +346,48 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                 } else {
+                    // 1. Validar correo y contraseña en Supabase Auth
                     const { data, error } = await supabaseClient.auth.signInWithPassword({
                         email: email,
                         password: password
                     });
 
-                    if (error) {
-                        alert('Error al ingresar: Verifique su correo o contraseña.');
+                    if (error || !data.user) {
+                        alert('Error al ingresar: La cuenta no está registrada o la contraseña es incorrecta.');
                         return;
                     }
 
-                    // Guardar o limpiar "Recordarme"
+                    // 2. Buscar su perfil y rol real en la tabla 'usuarios'
+                    const { data: perfil, error: perfilError } = await supabaseClient
+                        .from('usuarios')
+                        .select('nombre, rol')
+                        .eq('id', data.user.id)
+                        .maybeSingle();
+
+                    // Si el usuario no tiene registro en la tabla 'usuarios', cerrar sesión y bloquear
+                    if (perfilError || !perfil) {
+                        await supabaseClient.auth.signOut();
+                        alert('Acceso denegado: Esta cuenta no está registrada en el personal del taller.');
+                        return;
+                    }
+
+                    // 3. Normalizar roles para comparar (ej. 'recep' y 'recepcion' equivalen al mismo)
+                    const normalizarRol = (r) => {
+                        const limpio = (r || '').toLowerCase().trim();
+                        return limpio === 'recep' ? 'recepcion' : limpio;
+                    };
+
+                    const rolSeleccionado = normalizarRol(role);
+                    const rolReal = normalizarRol(perfil.rol);
+
+                    // 4. Si eligió un rol distinto al suyo, cerrar sesión y avisar
+                    if (rolSeleccionado !== rolReal) {
+                        await supabaseClient.auth.signOut();
+                        alert(`Rol incorrecto: Tu cuenta no tiene permisos para entrar como "${roleSelect.options[roleSelect.selectedIndex].text}". Selecciona tu rol correcto.`);
+                        return;
+                    }
+
+                    // 5. Todo correcto: guardar datos y redirigir
                     if (rememberMeCheck && rememberMeCheck.checked) {
                         localStorage.setItem('repairflow_remember_email', email);
                         localStorage.setItem('repairflow_remember_role', role);
@@ -365,23 +396,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         localStorage.removeItem('repairflow_remember_role');
                     }
 
-                    const { data: perfil } = await supabaseClient
-                        .from('usuarios')
-                        .select('nombre, rol')
-                        .eq('id', data.user.id)
-                        .maybeSingle();
-
-                    const userRole = perfil ? perfil.rol : role;
-                    const userName = perfil && perfil.nombre ? perfil.nombre : email.split('@')[0];
-
+                    const userName = perfil.nombre ? perfil.nombre : email.split('@')[0];
                     localStorage.setItem('userName', userName);
-                    localStorage.setItem('userRole', userRole);
+                    localStorage.setItem('userRole', rolReal);
 
-                    if (userRole === 'admin') {
+                    if (rolReal === 'admin') {
                         window.location.href = 'dashboard.html';
-                    } else if (userRole === 'tecnico' || userRole === 'ingeniero') {
+                    } else if (rolReal === 'tecnico' || rolReal === 'ingeniero') {
                         window.location.href = 'tecnico.html';
-                    } else if (userRole === 'recepcion' || userRole === 'recep') {
+                    } else if (rolReal === 'recepcion') {
                         window.location.href = 'recepcion.html';
                     } else {
                         window.location.href = 'tecnico.html';
