@@ -1,12 +1,15 @@
-// recepcion.js - Lógica dinámica exclusiva para la Recepción, Control de Saldos, Resguardo y Agenda de Técnicos
+// recepcion.js - Lógica dinámica exclusiva para la Recepción, Inventario Seguro (RPC), Control de Saldos, Resguardo y Agenda de Técnicos
 
 const HORARIOS_TALLER = [
     '09:00', '10:00', '11:00', '12:00',
     '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'
 ];
 
+const URL_PORTAL_CLIENTE = 'https://repairflow-tau.vercel.app/cliente.html';
+
 let listaTecnicosRecep = [];
 let listaOrdenesRecep = [];
+let listaInventarioRecep = [];
 let folioAbandonoActivo = '';
 
 // Estado del modal moderno de abonos
@@ -114,10 +117,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('buscadorSaldosOrden')?.addEventListener('input', renderizarControlSaldos);
     document.getElementById('filtroEstadoSaldo')?.addEventListener('change', renderizarControlSaldos);
     document.getElementById('filtroResguardoEntregas')?.addEventListener('change', cargarEquiposListos);
+    document.getElementById('buscadorStockRecepcion')?.addEventListener('input', renderizarStockRecepcion);
+    document.getElementById('filtroDisponibilidadStock')?.addEventListener('change', renderizarStockRecepcion);
 
     inicializarModalAbono();
     inicializarModalAbandono();
     await cargarTecnicosYAgenda();
+    await cargarStockRecepcion();
     await cargarEquiposListos();
     await cargarHistorialCortesRecepcion();
     inicializarFormulario();
@@ -180,6 +186,157 @@ async function cargarTecnicosYAgenda() {
         console.error('Error al cargar personal y agenda:', err);
     }
 }
+
+// =========================================================
+// CONSULTA DE INVENTARIO / STOCK EN MOSTRADOR (VÍA RPC SEGURA)
+// =========================================================
+async function cargarStockRecepcion() {
+    const tbody = document.getElementById('tablaStockRecepcion');
+    if (!tbody || typeof supabaseClient === 'undefined') return;
+
+    try {
+        const { data: refacciones, error } = await supabaseClient
+            .rpc('obtener_stock_recepcion');
+
+        if (error) {
+            console.error('Error RPC inventario:', error);
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" style="text-align: center; color: #dc2626; padding: 20px;">
+                        Error al consultar inventario: ${error.message}
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        listaInventarioRecep = refacciones || [];
+
+        const disponiblesCount = listaInventarioRecep.filter(r => (Number(r.stock) || 0) > 3).length;
+        const bajoCount = listaInventarioRecep.filter(r => {
+            const s = Number(r.stock) || 0;
+            return s >= 1 && s <= 3;
+        }).length;
+        const agotadoCount = listaInventarioRecep.filter(r => (Number(r.stock) || 0) <= 0).length;
+
+        const elDisp = document.getElementById('kpiStockDisponibles');
+        const elBajo = document.getElementById('kpiStockBajo');
+        const elAgot = document.getElementById('kpiStockAgotado');
+        const elBadgeMenu = document.getElementById('badgeContadorStock');
+
+        if (elDisp) elDisp.textContent = disponiblesCount;
+        if (elBajo) elBajo.textContent = bajoCount;
+        if (elAgot) elAgot.textContent = agotadoCount;
+        if (elBadgeMenu) elBadgeMenu.textContent = disponiblesCount + bajoCount;
+
+        renderizarStockRecepcion();
+    } catch (err) {
+        console.error('Error al cargar inventario en recepción:', err);
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" style="text-align: center; color: #dc2626; padding: 20px;">
+                    No se pudo cargar el inventario: ${err.message || err}
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function renderizarStockRecepcion() {
+    const tbody = document.getElementById('tablaStockRecepcion');
+    if (!tbody) return;
+
+    const busqueda = (document.getElementById('buscadorStockRecepcion')?.value || '').toLowerCase().trim();
+    const filtroDisp = document.getElementById('filtroDisponibilidadStock')?.value || 'todos';
+
+    const filtradas = listaInventarioRecep.filter(item => {
+        const stock = Number(item.stock) || 0;
+        if (filtroDisp === 'disponible' && stock <= 0) return false;
+        if (filtroDisp === 'bajo' && (stock < 1 || stock > 3)) return false;
+        if (filtroDisp === 'agotado' && stock > 0) return false;
+
+        if (!busqueda) return true;
+        const sku = String(item.sku || '').toLowerCase();
+        const nombre = String(item.nombre || item.descripcion || '').toLowerCase();
+        const comp = String(item.compatibilidad || '').toLowerCase();
+        const cat = String(item.categoria || '').toLowerCase();
+
+        return sku.includes(busqueda) || nombre.includes(busqueda) || comp.includes(busqueda) || cat.includes(busqueda);
+    });
+
+    if (filtradas.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" style="text-align: center; color: #94a3b8; padding: 20px;">
+                    No se encontraron refacciones con ese filtro.
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = filtradas.map(item => {
+        const stock = Number(item.stock) || 0;
+        const precioVenta = Number(item.precio_venta) || 0;
+        const nombrePieza = (item.nombre || item.descripcion || 'Refacción').replace(/'/g, "\\'");
+
+        let badgeEstado = `<span class="badge-success"><i class="fa-solid fa-bolt"></i> Entrega inmediata</span>`;
+        if (stock <= 0) {
+            badgeEstado = `<span class="badge-danger"><i class="fa-solid fa-truck"></i> Pedir a proveedor</span>`;
+        } else if (stock <= 3) {
+            badgeEstado = `<span class="badge-pending"><i class="fa-solid fa-triangle-exclamation"></i> Últimas pzas</span>`;
+        }
+
+        return `
+            <tr>
+                <td class="mono-text" style="font-weight: 700; color: #475569;">${item.sku || 'N/A'}</td>
+                <td>
+                    <strong style="color: #0f172a;">${item.nombre || item.descripcion || ''}</strong>
+                </td>
+                <td style="font-size: 0.76rem; color: #475569;">${item.categoria || 'General'}</td>
+                <td style="font-size: 0.76rem; color: #475569;">${item.compatibilidad || 'Universal'}</td>
+                <td class="mono-text" style="text-align: center; font-weight: 800; color: ${stock <= 0 ? '#dc2626' : '#0f172a'};">
+                    ${stock} pza${stock === 1 ? '' : 's'}
+                </td>
+                <td>${badgeEstado}</td>
+                <td class="mono-text" style="text-align: right; font-weight: 800; color: #059669;">
+                    $${precioVenta.toFixed(2)}
+                </td>
+                <td style="text-align: center;">
+                    <button type="button" onclick="aplicarPrecioRefaccionAPresupuesto(${precioVenta}, '${nombrePieza}', ${stock})" class="btn-custom-secondary" style="font-size: 0.72rem; padding: 5px 9px;">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Usar precio
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+window.aplicarPrecioRefaccionAPresupuesto = function(precio, nombrePieza, stock) {
+    const inputCosto = document.getElementById('costo-estimado');
+    const inputFalla = document.getElementById('falla-reportada');
+
+    if (inputCosto) {
+        inputCosto.value = Number(precio || 0).toFixed(2);
+    }
+
+    if (inputFalla && !inputFalla.value.trim()) {
+        inputFalla.value = `Cambio de ${nombrePieza}`;
+    }
+
+    if (typeof cambiarPestanaRecepcion === 'function') {
+        cambiarPestanaRecepcion('tab-recepcion');
+    }
+
+    const avisoStock = stock <= 0
+        ? '⚠️ Pieza agotada: recuerda avisar al cliente que se pedirá al proveedor.'
+        : `✅ Hay ${stock} pza(s) en almacén para entrega rápida.`;
+
+    mostrarToastRecepcion(
+        `Cotización cargada: $${Number(precio || 0).toFixed(2)}`,
+        `${nombrePieza} • ${avisoStock}`
+    );
+};
 
 // =========================================================
 // CONTROL DE SALDOS, ANTICIPOS Y MODAL MODERNO DE ABONOS
@@ -640,12 +797,13 @@ window.enviarRecordatorioWhatsApp = async function(folio) {
     const anticipo = Number(orden.anticipo) || 0;
     const restante = Math.max(0, total - anticipo);
     const dias = calcularDiasEnEspera(orden);
+    const linkRastreo = `${URL_PORTAL_CLIENTE}?folio=${encodeURIComponent(orden.folio)}`;
 
     const avisoAlmacenaje = dias >= 30
         ? ` Te recordamos que al cumplir 30 días en espera aplica cargo por almacenaje conforme a las políticas de tu ticket.`
         : '';
 
-    const mensaje = `Hola ${orden.cliente_nombre || ''}, te saludamos de *RepairFlow*. Tu equipo *${orden.equipo}* (Folio *#${orden.folio}*) está listo para entrega. Tu saldo restante es de *$${restante.toFixed(2)} MXN*.${avisoAlmacenaje} ¡Te esperamos en recepción!`;
+    const mensaje = `Hola ${orden.cliente_nombre || ''}, te saludamos de *RepairFlow*. Tu equipo *${orden.equipo}* (Folio *#${orden.folio}*) está listo para entrega. Tu saldo restante es de *$${restante.toFixed(2)} MXN*.${avisoAlmacenaje} Consulta el detalle de tu orden aquí: ${linkRastreo} ¡Te esperamos en recepción!`;
 
     const recepcionista = localStorage.getItem('userName') || 'Recepción';
     await supabaseClient
@@ -761,7 +919,7 @@ async function cobrarYEntregar(folio) {
     }
 }
 
-// 4. Manejar el guardado de nueva recepción y generación de ticket
+// 4. Manejar el guardado de nueva recepción y generación de ticket térmico 80mm + QR + Talón
 function inicializarFormulario() {
     const form = document.getElementById('form-nueva-recepcion');
     if (!form) return;
@@ -849,6 +1007,7 @@ function inicializarFormulario() {
                     detalle: `${nuevaOrden.tipo_dispositivo} ${nuevaOrden.equipo}${etiquetaPrioridad} • Total: $${costoVal.toFixed(2)} • Anticipo: $${anticipoVal.toFixed(2)} • Resta: $${restanteVal.toFixed(2)} (${metodoPago})`
                 }]);
 
+            // Llenar comprobante principal
             document.getElementById('ticketFolio').innerText = `#${nuevoFolio}`;
             
             const elBadgeTicket = document.getElementById('ticketPrioridadBadge');
@@ -864,19 +1023,56 @@ function inicializarFormulario() {
                 }
             }
 
-            document.getElementById('ticketFecha').innerText = new Date().toLocaleDateString();
+            document.getElementById('ticketFecha').innerText = new Date().toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
             document.getElementById('ticketCliente').innerText = nuevaOrden.cliente_nombre;
             document.getElementById('ticketTelefono').innerText = nuevaOrden.cliente_telefono;
             document.getElementById('ticketEquipo').innerText = `${nuevaOrden.tipo_dispositivo} ${nuevaOrden.equipo}`;
+
+            const rowSerie = document.getElementById('rowTicketSerie');
+            if (rowSerie) {
+                if (nuevaOrden.serie_imei) {
+                    rowSerie.style.display = 'block';
+                    document.getElementById('ticketSerie').innerText = nuevaOrden.serie_imei;
+                } else {
+                    rowSerie.style.display = 'none';
+                }
+            }
+
             document.getElementById('ticketFalla').innerText = nuevaOrden.falla;
+
+            const rowObs = document.getElementById('rowTicketObs');
+            if (rowObs) {
+                if (nuevaOrden.diagnostico) {
+                    rowObs.style.display = 'block';
+                    document.getElementById('ticketObservaciones').innerText = nuevaOrden.diagnostico;
+                } else {
+                    rowObs.style.display = 'none';
+                }
+            }
             
             const elTicketCita = document.getElementById('ticketCita');
             if (elTicketCita) elTicketCita.innerText = `${fechaCita} ${horaCita}`;
             
             document.getElementById('ticketCosto').innerText = costoVal.toFixed(2);
+            const elTicketMetodo = document.getElementById('ticketMetodo');
+            if (elTicketMetodo) elTicketMetodo.innerText = metodoPago;
             document.getElementById('ticketAnticipo').innerText = anticipoVal.toFixed(2);
             const elTicketRestante = document.getElementById('ticketRestante');
             if (elTicketRestante) elTicketRestante.innerText = restanteVal.toFixed(2);
+
+            // Generar QR apuntando directo a tu URL oficial en Vercel
+            const urlSeguimiento = `${URL_PORTAL_CLIENTE}?folio=${encodeURIComponent(nuevoFolio)}`;
+            const qrImg = document.getElementById('ticketQrImg');
+            if (qrImg) {
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(urlSeguimiento)}`;
+            }
+
+            // Llenar talón recortable para pegar en el equipo
+            document.getElementById('talonFolio').innerText = `#${nuevoFolio}`;
+            document.getElementById('talonPrioridad').innerText = prioridadOrden.toUpperCase();
+            document.getElementById('talonCliente').innerText = nuevaOrden.cliente_nombre;
+            document.getElementById('talonEquipo').innerText = `${nuevaOrden.tipo_dispositivo} ${nuevaOrden.equipo}`;
+            document.getElementById('talonFalla').innerText = nuevaOrden.falla;
 
             document.getElementById('modalTicket').style.display = 'flex';
             form.reset();
@@ -895,6 +1091,55 @@ function inicializarFormulario() {
 // =========================================================
 // 5. ARQUEO Y CORTE DE CAJA DESDE RECEPCIÓN
 // =========================================================
+async function sincronizarCortesLocalesASupabase() {
+    if (typeof supabaseClient === 'undefined') return;
+
+    const locales = JSON.parse(localStorage.getItem('repairflow_cortes_caja') || '[]');
+    if (locales.length === 0) return;
+
+    const { data: remotos, error: errSelect } = await supabaseClient
+        .from('cortes_caja')
+        .select('fecha, responsable, efectivo_contado');
+
+    if (errSelect) return;
+
+    const pendientes = locales.filter(loc => {
+        const tsLoc = new Date(loc.fecha).getTime();
+        return !(remotos || []).some(rem => {
+            const tsRem = new Date(rem.fecha).getTime();
+            const mismaFecha = Math.abs(tsLoc - tsRem) < 5000;
+            const mismoResp = (rem.responsable || '').trim() === (loc.responsable || '').trim();
+            const mismoMonto = Math.abs((Number(rem.efectivo_contado) || 0) - (Number(loc.efectivo_contado) || 0)) < 0.01;
+            return mismaFecha && mismoResp && mismoMonto;
+        });
+    });
+
+    if (pendientes.length > 0) {
+        const registrosLimpios = pendientes.map(c => ({
+            fecha: c.fecha,
+            responsable: c.responsable || 'Recepción',
+            efectivo_esperado: Number(c.efectivo_esperado) || 0,
+            efectivo_contado: Number(c.efectivo_contado) || 0,
+            diferencia: Number(c.diferencia) || 0,
+            cobros_digitales: Number(c.cobros_digitales) || 0,
+            total_dia: Number(c.total_dia) || 0,
+            observaciones: c.observaciones || 'Sin observaciones'
+        }));
+
+        const { error: errSync } = await supabaseClient
+            .from('cortes_caja')
+            .insert(registrosLimpios);
+
+        if (!errSync) {
+            localStorage.removeItem('repairflow_cortes_caja');
+        } else {
+            console.error('Error al sincronizar cortes pendientes:', errSync.message);
+        }
+    } else {
+        localStorage.removeItem('repairflow_cortes_caja');
+    }
+}
+
 function inicializarCorteCajaRecepcion() {
     const formCorte = document.getElementById('formCorteRecepcion');
     if (!formCorte) return;
@@ -939,7 +1184,9 @@ function inicializarCorteCajaRecepcion() {
                     }
                 }
             });
-        } catch (_) {}
+        } catch (errCalc) {
+            console.error('Error al calcular efectivo esperado:', errCalc);
+        }
 
         const diferencia = montoContado - efectivoEsperado;
         const registroCorte = {
@@ -953,15 +1200,17 @@ function inicializarCorteCajaRecepcion() {
             observaciones: observaciones || 'Sin observaciones'
         };
 
-        try {
-            await supabaseClient.from('cortes_caja').insert([registroCorte]);
-        } catch (_) {}
+        const { error } = await supabaseClient
+            .from('cortes_caja')
+            .insert([registroCorte]);
 
-        const historialLocal = JSON.parse(localStorage.getItem('repairflow_cortes_caja') || '[]');
-        historialLocal.unshift(registroCorte);
-        localStorage.setItem('repairflow_cortes_caja', JSON.stringify(historialLocal));
+        if (error) {
+            console.error('Error al guardar corte en Supabase:', error);
+            mostrarToastRecepcion('Error al guardar en base de datos', error.message);
+            return;
+        }
 
-        mostrarToastRecepcion('¡Corte enviado a Administración!', `Efectivo reportado: $${montoContado.toFixed(2)} MXN`);
+        mostrarToastRecepcion('¡Corte guardado en Base de Datos!', `Efectivo reportado: $${montoContado.toFixed(2)} MXN`);
         formCorte.reset();
         await cargarHistorialCortesRecepcion();
     });
@@ -971,25 +1220,33 @@ async function cargarHistorialCortesRecepcion() {
     const tbody = document.getElementById('tablaCortesRecepcion');
     if (!tbody) return;
 
-    let registros = [];
-    try {
-        const { data, error } = await supabaseClient
-            .from('cortes_caja')
-            .select('*')
-            .order('fecha', { ascending: false })
-            .limit(15);
-        if (!error && data && data.length > 0) registros = data;
-    } catch (_) {}
+    await sincronizarCortesLocalesASupabase();
 
-    if (registros.length === 0) {
-        registros = JSON.parse(localStorage.getItem('repairflow_cortes_caja') || '[]');
+    const { data, error } = await supabaseClient
+        .from('cortes_caja')
+        .select('*')
+        .order('fecha', { ascending: false })
+        .limit(15);
+
+    if (error) {
+        console.error('Error al leer cortes_caja:', error);
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5" style="text-align: center; color: #dc2626; padding: 18px;">
+                    Error al cargar historial: ${error.message}
+                </td>
+            </tr>
+        `;
+        return;
     }
+
+    const registros = data || [];
 
     if (registros.length === 0) {
         tbody.innerHTML = `
             <tr>
                 <td colspan="5" style="text-align: center; color: #94a3b8; padding: 18px;">
-                    Aún no se han realizado cortes de caja en esta sesión.
+                    Aún no se han realizado cortes de caja registrados.
                 </td>
             </tr>
         `;
@@ -1002,7 +1259,7 @@ async function cargarHistorialCortesRecepcion() {
             <td style="font-weight: 600; color: #0f172a;">${c.responsable || 'Recepción'}</td>
             <td style="font-family: 'JetBrains Mono', monospace;"><strong>$${(Number(c.efectivo_contado) || 0).toFixed(2)}</strong></td>
             <td>${c.observaciones || 'Sin observaciones'}</td>
-            <td><span class="badge-success"><i class="fa-solid fa-check"></i> Enviado a Admin</span></td>
+            <td><span class="badge-success"><i class="fa-solid fa-check"></i> Guardado en BD</span></td>
         </tr>
     `).join('');
 }

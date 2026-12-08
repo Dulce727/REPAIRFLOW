@@ -15,6 +15,26 @@ let estadoFinanzasActual = {
     ordenesContadas: 0
 };
 
+const ETIQUETAS_CATEGORIA_INV = {
+    Displays: 'Pantallas / Displays',
+    Baterias: 'Baterías',
+    CentrosCarga: 'Centros de Carga',
+    Cristales: 'Cristales / Tapas',
+    Componentes: 'Microcomponentes / ICs',
+    Almacenamiento: 'Almacenamiento',
+    Teclados: 'Teclados',
+    Audio: 'Audio',
+    Camaras: 'Cámaras',
+    Refrigeracion: 'Refrigeración',
+    FuentesPoder: 'Fuentes de poder',
+    TarjetasExpansion: 'Tarjetas de expansión'
+};
+
+function obtenerNombreCategoriaLegible(valorCat) {
+    if (!valorCat) return 'General';
+    return ETIQUETAS_CATEGORIA_INV[valorCat] || valorCat;
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
 
     // --- 0. MOSTRAR NOMBRE DEL USUARIO Y CERRAR SESIÓN ---
@@ -285,9 +305,7 @@ async function cargarStockCriticoAdmin() {
     if (typeof supabaseClient === 'undefined' || !lista) return;
 
     const { data: refacciones, error } = await supabaseClient
-        .from('inventario')
-        .select('*')
-        .lte('stock', 3);
+        .rpc('obtener_stock_critico_admin');
 
     if (error || !refacciones || refacciones.length === 0) {
         if (metricBajoStock) metricBajoStock.textContent = '0';
@@ -329,9 +347,7 @@ async function cargarInventarioCompleto() {
     if (!tbody || typeof supabaseClient === 'undefined') return;
 
     const { data: refacciones, error } = await supabaseClient
-        .from('inventario')
-        .select('*')
-        .order('id', { ascending: true });
+        .rpc('obtener_inventario_admin');
 
     if (error || !refacciones || refacciones.length === 0) {
         cacheRefacciones = [];
@@ -413,6 +429,8 @@ function renderizarTablaInventario(items) {
             ? `<small style="display:block; color:#64748b; font-size:0.72rem;">Prov: ${item.proveedor}</small>`
             : '';
 
+        const nombreCategoria = obtenerNombreCategoriaLegible(item.categoria);
+
         tbody.innerHTML += `
             <tr>
                 <td><span class="folio-chip">${item.sku || 'N/A'}</span></td>
@@ -420,7 +438,7 @@ function renderizarTablaInventario(items) {
                     <strong>${item.nombre || item.descripcion}</strong>
                     ${etiquetaProveedor}
                 </td>
-                <td>${item.categoria || 'General'}</td>
+                <td>${nombreCategoria}</td>
                 <td>${item.compatibilidad || 'Universal'}</td>
                 <td class="mono-text"><strong>${item.stock} pza${item.stock === 1 ? '' : 's'}.</strong></td>
                 <td class="mono-text">$${(item.precio_compra || 0).toFixed(2)}</td>
@@ -446,7 +464,9 @@ function inicializarFiltrosInventario() {
             const coincideTexto = (item.nombre || '').toLowerCase().includes(texto) || 
                                   (item.sku || '').toLowerCase().includes(texto) ||
                                   (item.compatibilidad || '').toLowerCase().includes(texto);
-            const coincideCat = cat === '' || (item.categoria || '').toLowerCase().includes(cat);
+            const catRaw = (item.categoria || '').toLowerCase();
+            const catLegible = obtenerNombreCategoriaLegible(item.categoria).toLowerCase();
+            const coincideCat = cat === '' || catRaw.includes(cat) || catLegible.includes(cat);
             const coincideProv = prov === '' || (item.proveedor || '').toLowerCase().includes(prov);
 
             return coincideTexto && coincideCat && coincideProv;
@@ -530,31 +550,17 @@ function inicializarModalRefaccion() {
 
             const idEditar = document.getElementById('ref-id-editar')?.value.trim();
 
-            const datosRefaccion = {
-                sku: document.getElementById('ref-sku').value.trim(),
-                nombre: document.getElementById('ref-nombre').value.trim(),
-                categoria: document.getElementById('ref-categoria').value.trim(),
-                proveedor: document.getElementById('ref-proveedor')?.value.trim() || '',
-                compatibilidad: document.getElementById('ref-compatibilidad').value.trim(),
-                stock: parseInt(document.getElementById('ref-stock').value, 10) || 0,
-                precio_compra: parseFloat(document.getElementById('ref-precio-compra').value) || 0,
-                precio_venta: parseFloat(document.getElementById('ref-precio-venta').value) || 0
-            };
-
-            let error = null;
-
-            if (idEditar) {
-                const res = await supabaseClient
-                    .from('inventario')
-                    .update(datosRefaccion)
-                    .eq('id', idEditar);
-                error = res.error;
-            } else {
-                const res = await supabaseClient
-                    .from('inventario')
-                    .insert([datosRefaccion]);
-                error = res.error;
-            }
+            const { error } = await supabaseClient.rpc('guardar_refaccion_admin', {
+                p_id: idEditar ? parseInt(idEditar, 10) : null,
+                p_sku: document.getElementById('ref-sku').value.trim(),
+                p_nombre: document.getElementById('ref-nombre').value.trim(),
+                p_categoria: document.getElementById('ref-categoria').value.trim(),
+                p_proveedor: document.getElementById('ref-proveedor')?.value.trim() || '',
+                p_compatibilidad: document.getElementById('ref-compatibilidad').value.trim(),
+                p_stock: parseInt(document.getElementById('ref-stock').value, 10) || 0,
+                p_precio_compra: parseFloat(document.getElementById('ref-precio-compra').value) || 0,
+                p_precio_venta: parseFloat(document.getElementById('ref-precio-venta').value) || 0
+            });
 
             if (error) {
                 alert('Error al guardar la refacción: ' + error.message);
@@ -611,10 +617,10 @@ function inicializarModalGestionOrden() {
             const usuarioActual = localStorage.getItem('userName') || 'Administrador';
             const nuevoStock = (pieza.stock || 0) - cantidad;
 
-            const { error: errInv } = await supabaseClient
-                .from('inventario')
-                .update({ stock: nuevoStock })
-                .eq('id', pieza.id);
+            const { error: errInv } = await supabaseClient.rpc('actualizar_stock_refaccion_admin', {
+                p_id: pieza.id,
+                p_nuevo_stock: nuevoStock
+            });
 
             if (errInv) {
                 alert('Error al descontar del inventario: ' + errInv.message);
@@ -1374,7 +1380,7 @@ function renderizarDatosReporteEjecutivo(periodo) {
     document.getElementById('repValorInventario').textContent = `$${valorInv.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`;
     document.getElementById('repAlertasStockDetalle').textContent = `${bajoStockCount} refacción(es) en stock crítico`;
 
-    // 2. Redacción Narrativa Ejecutiva Formal (se imprime impecable en Blanco y Negro)
+    // 2. Redacción Narrativa Ejecutiva Formal
     const boxNarrativa = document.getElementById('reporteResumenNarrativo');
     if (boxNarrativa) {
         const textoTopIng = (topIng && topIng.asignadas > 0)
@@ -1484,7 +1490,7 @@ function renderizarDatosReporteEjecutivo(periodo) {
             `).join('');
     }
 
-    // 8. Renderizar Gráficas con Chart.js (en pantalla)
+    // 8. Renderizar Gráficas con Chart.js
     renderizarGraficasReporte(ordenes, rankingIng);
 }
 
@@ -1584,7 +1590,6 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
     const actividades = filtrarPorPeriodo(cacheActividades, 'created_at', periodo);
     const rankingIng = calcularEstadisticasIngenieros(ordenes);
 
-    // Paleta ejecutiva Azul Marino y Gris Pizarra
     const estiloTitulo = {
         font: { name: 'Calibri', sz: 15, bold: true, color: { rgb: 'FFFFFF' } },
         fill: { fgColor: { rgb: '0F172A' } },
@@ -1782,9 +1787,7 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
     const utilidadProyectadaInv = Math.max(valorVentaInventario - valorInventarioTotal, 0);
     const skusCriticos = cacheRefacciones.filter(r => (Number(r.stock) || 0) <= 3).length;
 
-    // =========================================================
-    // HOJA 1: RESUMEN EJECUTIVO (Con columna Valor / Monto en medio y centrada)
-    // =========================================================
+    // HOJA 1: RESUMEN EJECUTIVO
     const filasResumen = [
         ['General', 'Periodo de Evaluación Analizado', etiquetaPeriodo, 'Corte temporal aplicado al reporte'],
         ['General', 'Emitido por / Responsable', usuarioEmisor, `${nombreTaller} (RFC: ${rfcTaller})`],
@@ -1810,12 +1813,11 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
         ['Área', 'Indicador Clave (KPI)', 'Valor / Monto', 'Detalle Operativo y Alcance'],
         filasResumen,
         {
-            columnasCentro: [0, 2], // Columna "Valor / Monto" (índice 2) totalmente centrada en medio
+            columnasCentro: [0, 2],
             anchos: [16, 40, 28, 52]
         }
     );
 
-    // Aplicar negrita y formato moneda centrado en la columna C (Valor / Monto)
     const filasMonedaResumen = [2, 3, 4, 5, 6, 7, 12, 13, 14];
     filasResumen.forEach((_, idx) => {
         const ref = XLSX.utils.encode_cell({ r: 4 + idx, c: 2 });
@@ -1830,9 +1832,7 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
     });
     XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen Ejecutivo');
 
-    // =========================================================
     // HOJA 2: FINANZAS Y CORTES DE CAJA
-    // =========================================================
     const filasCortes = cortes.map(c => {
         const dif = Number(c.diferencia) || 0;
         const estadoArqueo = Math.abs(dif) < 0.01 ? 'CUADRADA' : (dif > 0 ? 'SOBRANTE' : 'FALTANTE');
@@ -1868,9 +1868,7 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
     );
     XLSX.utils.book_append_sheet(wb, wsFinanzas, 'Finanzas y Cortes');
 
-    // =========================================================
     // HOJA 3: INGENIEROS Y EFECTIVIDAD
-    // =========================================================
     const filasIng = rankingIng.map((i, idx) => {
         const partIngresos = totalCobrado > 0 ? `${Math.round((i.ingresos / totalCobrado) * 100)}%` : '0%';
         return [
@@ -1901,9 +1899,7 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
     );
     XLSX.utils.book_append_sheet(wb, wsIngenieros, 'Ingenieros y Efectividad');
 
-    // =========================================================
     // HOJA 4: INVENTARIO Y STOCK DE REFACCIONES
-    // =========================================================
     const filasInv = cacheRefacciones.map(r => {
         const stock = Number(r.stock) || 0;
         const pCompra = Number(r.precio_compra) || 0;
@@ -1913,7 +1909,7 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
         return [
             r.sku || 'N/A',
             r.nombre || r.descripcion || '',
-            r.categoria || 'General',
+            obtenerNombreCategoriaLegible(r.categoria),
             r.proveedor || 'Sin proveedor',
             r.compatibilidad || 'Universal',
             stock,
@@ -1934,14 +1930,12 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
             columnasMoneda: [6, 7, 8, 9],
             columnasCentro: [0, 2, 5, 6, 7, 8, 9, 10],
             filaTotales: filasInv.length > 0 ? ['', 'TOTAL ALMACÉN', '', '', '', totalPiezasStock, '', '', '', valorInventarioTotal, `${skusCriticos} alertas`] : null,
-            anchos: [16, 32, 16, 22, 22, 11, 14, 14, 14, 16, 14]
+            anchos: [16, 32, 22, 22, 22, 11, 14, 14, 14, 16, 14]
         }
     );
     XLSX.utils.book_append_sheet(wb, wsInv, 'Inventario y Stock');
 
-    // =========================================================
     // HOJA 5: DETALLE DE ÓRDENES DE SERVICIO
-    // =========================================================
     const filasOrdenes = ordenes.map(o => {
         const costo = Number(o.costo) || 0;
         const anticipo = Number(o.anticipo) || 0;
@@ -1976,9 +1970,7 @@ async function generarYDescargarExcelProfesional(periodo = 'todo') {
     );
     XLSX.utils.book_append_sheet(wb, wsOrdenes, 'Órdenes de Servicio');
 
-    // =========================================================
     // HOJA 6: BITÁCORA DETALLADA DE ACTIVIDADES
-    // =========================================================
     const filasBitacora = actividades.map(a => [
         new Date(a.created_at).toLocaleString('es-MX'),
         `#${a.folio}`,
